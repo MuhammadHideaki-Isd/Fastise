@@ -1,168 +1,263 @@
+# Implementation Log — Fastise
 
-# Implementation Log
+Dokumen ini mencatat status implementasi aktual, keputusan arsitektur, dan hasil
+verifikasi. Spesifikasi produk tetap mengacu pada [`Blueprint.md`](Blueprint.md);
+urutan kerja mengacu pada [`antigravity-instruction.md`](antigravity-instruction.md).
 
-## Current Status
-- Last completed task: Task 13 — Final MVP Verification
-- Next task: None — canonical task sequence complete
-- Verification limitation: No Android device or emulator was available for manual runtime testing.
+## Current status
 
-## Canonical Task Sequence
+- **Last completed task:** Task 13 — Final MVP verification
+- **Next required task:** None (seluruh P0 dan task 1–13 selesai)
+- **Optional next steps:** screenshot/dokumentasi visual, fitur P1 yang ditunda,
+  build release, localization
+- **Current blockers:** None
+- **Last verification:** 25 November 2026
 
-Urutan berikut adalah urutan resmi yang digunakan oleh instruksi pengembangan proyek:
+## Project snapshot
 
-1. Task 1 — Project Inspection
-2. Task 2 — App Foundation, Theme, and Navigation
-3. Task 3 — Static Home Dashboard UI
-4. Task 4 — Fasting Plan Selection UI and Behavior
-5. Task 5 — Fasting Domain Model and Session State
-6. Task 6 — Timestamp-Based Fasting Timer
-7. Task 7 — Local Persistence and Recovery
-8. Task 8 — End Fasting Flow and Session Summary
-9. Task 9 — History Screen
-10. Task 10 — Progress Summary
-11. Task 11 — Profile and Settings
-12. Task 12 — UI Polish and Bug Fixing
-13. Task 13 — Final MVP Verification
+- Framework: Flutter stable 3.47.4, Dart 3.13.3.
+- Package: `fastise`, display name **Fastise**.
+- Storage: `shared_preferences` (satu-satunya dependency tambahan).
+- State: `ChangeNotifier` + `InheritedNotifier`; tanpa package state management.
+- Test suite: 10 file test, 64 test lulus.
+- Analyzer: `flutter analyze` tanpa issue.
+- Artefak: debug APK tersedia di `build/app/outputs/flutter-apk/app-debug.apk`.
 
-## Task 1 — Project Inspection
+## Task progress
 
-### Findings
+- [x] Task 1 — Project inspection
+- [x] Task 2 — App foundation (theme, navigation, shell)
+- [x] Task 3 — Static Home UI
+- [x] Task 4 — Fasting plan
+- [x] Task 5 — Session model and state
+- [x] Task 6 — Timestamp-based timer
+- [x] Task 7 — Local persistence and recovery
+- [x] Task 8 — End flow and session summary
+- [x] Task 9 — History
+- [x] Task 10 — Progress
+- [x] Task 11 — Profile and settings
+- [x] Task 12 — UI polish and responsive checks
+- [x] Task 13 — Final verification
 
-- Framework: Flutter 3.47.7 with Dart 3.13.5.
-- Current app: default Flutter counter template in `lib/main.dart`.
-- Current Dart structure: only `lib/main.dart`; feature folders and domain models have not been created.
-- Dependencies: Flutter SDK, `cupertino_icons`, `flutter_test`, and `flutter_lints`. No persistence or state-management package is currently installed.
-- Baseline validation: `flutter pub get` succeeded and `flutter analyze` completed with no issues.
-- Existing worktree change: `.gitignore` is already modified and is unrelated to this task; it was left untouched.
+## Completed task notes
 
-### Implementation Plan
+### Task 1 — Project inspection
 
-1. **Task 2 — App Foundation:** replace the counter template with the app theme and bottom navigation.
-2. **Task 3 — Static Home Dashboard:** build the idle dashboard hierarchy without implementing timer or persistence.
-3. **Task 4 — Fasting Plan Selection:** add preset selection for 14:10, 16:8, 18:6, and 20:4, with selected state and save behavior.
-4. **Task 5 — Session Model & State:** add explicit active/completed session state and prevent multiple active sessions.
-5. **Task 6 — Fasting Timer:** calculate elapsed time from `startAt`, update the active UI, and handle target progress and end-time display.
-6. **Task 7 — Local Persistence:** persist the selected plan and sessions locally, including recovery of an active session after restart. Add safe handling for malformed or missing data.
-7. **Task 8 — End Fasting & Summary:** add confirmation, completion metadata, actual duration, and a summary/detail view.
-8. **Task 9 — History:** display completed saved sessions and provide a clear empty state.
-9. **Task 10 — Progress:** derive weekly totals and averages from saved history only.
-10. **Task 11 — Profile & Settings:** add minimal preferences, plan access, and the fasting safety disclaimer.
-11. **Task 12 — UI Polish:** verify responsive layout, accessibility, selected/disabled/confirmation states, and functional buttons.
-12. **Task 13 — Final Verification:** run analyzer, tests, and manual flows for start, restart, end, history, and plan changes.
+- Mengidentifikasi project Flutter, entry point, dependency awal, dan struktur
+  `lib/` yang masih berisi template counter.
+- Baseline saat itu: `flutter pub get` sukses dan `flutter analyze` bersih.
+- Tidak ada perubahan kode; hasil inspeksi menjadi dasar rencana task berikutnya.
 
-### Architecture Decisions
+### Task 2 — App foundation
 
-- Separate presentation, models, business logic, and persistence instead of growing a single screen.
-- Keep the initial implementation dependency-light; add a persistence package only when Task 7 requires it and document the choice.
-- Treat plan changes as applying to future sessions only; an active session keeps its plan snapshot.
-- Keep all statistics derived from actual stored sessions and avoid demo data that looks like user data.
-- Keep health messaging limited to a concise disclaimer; the app is a tracker, not a medical tool.
+- `lib/main.dart` — inisialisasi `SharedPreferences`, membuat controller, dan
+  menjalankan aplikasi.
+- `lib/app/app.dart` — `FastiseApp`, app shell, dan bottom navigation empat tab
+  (Home, Progress, History, Profile).
+- `lib/app/theme/app_colors.dart`, `lib/app/theme/app_theme.dart` — token warna,
+  tipografi, card, button, navigation bar, dan input.
+- Placeholder screen dibuat agar semua tab dapat dibuka.
 
-## Task Progress
-- [x] Task 1 — Project Inspection
-- [x] Task 2 — App Foundation
-- [x] Task 3 — Static Home Dashboard UI
-- [x] Task 4 — Fasting Plan Selection UI and Behavior
-- [x] Task 5 — Fasting Domain Model and Session State
-- [x] Task 6 — Timestamp-Based Fasting Timer
-- [x] Task 7 — Local Persistence and Recovery
-- [x] Task 8 — End Fasting Flow and Session Summary
-- [x] Task 9 — History Screen
-- [x] Task 10 — Progress Summary
-- [x] Task 11 — Profile & Settings
-- [x] Task 12 — UI Polish
-- [x] Task 13 — Final Verification
+### Task 3 — Static Home UI
 
-## Completed Task Notes
+- `lib/features/home/presentation/home_screen.dart` — header, tanggal, sapaan,
+  kartu plan, quick stats, dan recent activity.
+- `lib/features/home/presentation/widgets/fasting_hero_card.dart` — hero timer,
+  status, start/target info, dan CTA.
+- `lib/features/home/presentation/widgets/fasting_timer.dart` — timer ring dan
+  angka `HH:MM:SS`.
+- `lib/shared/widgets/stat_card.dart`, `lib/shared/widgets/empty_state.dart`.
 
-### Task 3 — Static Home Dashboard UI
-- Added a date header, idle status, static timer/progress hero, plan card, weekly stats, and recent activity empty state.
-- Verified with `flutter analyze` and widget tests.
+### Task 4 — Fasting plan
 
-### Task 4 — Fasting Plan Selection UI and Behavior
-- Added 14:10, 16:8, 18:6, and 20:4 presets.
-- Added selected state, save/cancel behavior, and reflection of the saved plan on Home.
-- Verified with widget tests.
+- `lib/features/fasting/domain/fasting_plan.dart` — preset 14:10, 16:8, 18:6,
+  20:4 dan default 16:8.
+- `lib/features/fasting/presentation/plan_selection_screen.dart` — kartu plan,
+  selected state, info fasting/eating window, disclaimer, dan `Save Plan`.
+- Plan aktif ditampilkan di Home dan Profile; perubahan plan berlaku untuk sesi
+  berikutnya.
 
-### Task 5 — Fasting Domain Model and Session State
-- Added `FastingSessionStatus`, session snapshots, planned duration, actual duration, and completion metadata.
-- Added `FastingSessionState` for explicit start, duplicate-start prevention, complete, cancel, and completed-session state.
-- Added focused unit tests for start, duplicate start, complete, cancel, and invalid end time.
-- Verified with `flutter analyze` and 7 widget/unit tests.
+### Task 5 — Session model and state
 
-### Task 6 — Timestamp-Based Fasting Timer
-- Added a testable timestamp-based timer calculation for elapsed, remaining, progress, and target-reached state.
-- Connected active session state to the Home dashboard.
-- Added a one-second UI refresh that recalculates from `startAt`; no incrementing elapsed counter is used.
-- Future timestamps are handled safely, progress is clamped, and reaching the target does not end the session.
-- Added timer and active-start/end widget tests.
-- Verified with `flutter analyze` and 12 widget/unit tests.
+- `lib/features/fasting/domain/fasting_session.dart` — model sesi dengan
+  `startAt`, `endAt`, `plannedDurationMinutes`, `actualDurationSeconds`, dan
+  status active/completed; serialization aman terhadap data rusak.
+- `lib/features/fasting/application/fasting_controller.dart` — start, end,
+  cancel, reset, pencegahan dua sesi aktif, dan snapshot plan.
+- `lib/features/fasting/application/fasting_scope.dart` — akses state ke widget.
 
-### Task 7 — Local Persistence and Recovery
-- Added `shared_preferences` storage for the selected plan and session history in one versioned JSON snapshot.
-- Restore the selected plan, active session, and completed sessions at app startup.
-- Persist plan changes, session starts, and session completion before reporting success; failed writes roll back UI state and show an error.
-- Added validation for malformed JSON, unsupported versions, invalid session metadata, duplicate IDs, and multiple active sessions.
-- Added an explicit recovery screen with retry or user-confirmed local-data clearing if stored data cannot be loaded.
-- Added repository round-trip, corruption, write-failure, and app restart recovery tests.
-- Verified with `flutter analyze`, all widget/unit tests, and `flutter build apk --debug`.
+### Task 6 — Timestamp-based timer
 
-### Task 8 — End Fasting Flow and Session Summary
-- Added an End confirmation dialog with a safe cancel action that leaves the active session unchanged.
-- Confirmed completion persists end time and actual duration before opening the summary.
-- Added a session summary showing the plan snapshot, start/end date and time, and actual elapsed duration.
-- Returning via Done restores the idle Home dashboard; previous completed sessions remain saved.
-- Added widget coverage for cancellation, successful summary, persisted completion, and storage failure during completion.
-- Verified with `flutter analyze` and all widget/unit tests.
+- Elapsed, remaining, progress, dan target end dihitung dari `startAt` pada
+  `FastingSession`.
+- UI timer me-refresh tiap detik hanya untuk repaint; sumber kebenaran tetap
+  timestamp.
+- Sesi aktif dipulihkan saat aplikasi dibuka kembali.
+- Target tercapai tidak mengakhiri sesi otomatis; pengguna tetap memutuskan.
+- Test: `test/home_timer_test.dart`, `test/fasting_controller_test.dart`.
 
-### Task 9 — History Screen
-- Replaced the History placeholder with an empty state and a completed-session list sourced from persisted application state.
-- Each entry shows plan snapshot, completion date, start/end times, and actual duration.
-- Sessions are sorted by completion time, newest first; active sessions are excluded.
-- Added tests for empty state, completed-session details, ordering, and the end-to-history flow.
-- Verified with `flutter analyze` and all widget/unit tests.
+### Task 7 — Local persistence and recovery
 
-### Task 10 — Progress Summary
-- Added all-time completed-session count, total actual fasting duration, and average actual session duration.
-- Added a calendar-week chart (Monday–Sunday) grouped by session completion date, with an explicit date range.
-- Replaced the Home dashboard's placeholder weekly stats with values derived from completed local sessions and populated its recent activity list.
-- Added zero-data and out-of-week handling without fabricated values.
-- Added unit/widget tests for all-time metrics, weekly grouping/boundaries, and empty states.
-- Verified with `flutter analyze` and all widget/unit tests.
+- `lib/features/fasting/data/fasting_repository.dart` — baca/tulis plan, sesi
+  aktif, dan daftar sesi completed dalam JSON melalui `shared_preferences`.
+- Data hilang/rusak/tipe tidak terduga ditangani tanpa melempar exception.
+- Sesi active dipulihkan saat startup; sesi completed diurutkan terbaru dulu.
+- Test: `test/fasting_repository_test.dart`.
 
-### Task 11 — Profile & Settings
-- Replaced the Profile placeholder with the selected fasting plan and a working shortcut to plan selection.
-- Clarified that plan changes apply to future sessions and that an active session keeps its original plan snapshot.
-- Added basic app information, a local-storage privacy note, and the concise fasting safety disclaimer.
-- Did not add reminder or theme toggles because those settings do not have implemented behavior.
-- Added widget tests for profile content, plan persistence, and preserving an active session's plan snapshot.
-- Verified with `flutter analyze` and all widget/unit tests.
+### Task 8 — End flow and session summary
 
-### Task 12 — UI Polish and Bug Fixing
-- Improved secondary-text contrast against the app background.
-- Set a 48 dp minimum height for filled and text buttons.
-- Made the Home profile icon an accessible, working shortcut to the Profile tab.
-- Adjusted History session details to stack on compact layouts; larger layouts retain the side-by-side arrangement.
-- Added a widget test for a 320 × 640 dp display at 1.3× text scale, covering navigation and completed-session history.
-- Verified with `flutter analyze`, all 30 Flutter tests, and `flutter build apk --debug`.
+- `lib/shared/widgets/confirmation_dialog.dart` — dialog konfirmasi reusable.
+- End flow menyimpan `endAt` dan durasi aktual, menampilkan summary, lalu kembali
+  ke dashboard idle.
+- Cancel dialog tidak mengubah sesi; discard session tidak masuk history.
+- Durasi aktual ditampilkan netral (tidak dilabeli gagal).
+- Test: `test/end_flow_test.dart`.
 
-### Task 13 — Final MVP Verification
-- Ran the full Flutter test suite: all 30 tests passed, including timer, persistence/recovery, plan selection, session completion, history, navigation, and compact-screen coverage.
-- Ran `flutter analyze`: no issues found.
-- Ran `flutter build apk --debug`: build succeeded.
-- Checked available Flutter devices and emulators; no Android device or AVD was detected. Physical install, background/force-close behavior, and visual inspection on an Android device remain unverified.
-- The canonical 13-task MVP sequence is complete. No additional feature work was added during final verification.
+### Task 9 — History
 
-## Post-MVP — Liquid Glass Preference
-- Added a Profile appearance switch to turn the liquid glass bottom navigation on or off.
-- The disabled state uses the standard Material `NavigationBar`; the preference is persisted and defaults to enabled for existing saved data.
-- Added repository compatibility and UI tests for changing, restoring, and re-enabling the preference.
-- Verified with `flutter analyze`, all 32 Flutter tests, and `flutter build apk --debug`.
+- `lib/features/history/presentation/history_screen.dart` — daftar sesi,
+  grouping tanggal, filter All / This week, counter, dan empty state.
+- `lib/features/fasting/presentation/session_history_tile.dart` — durasi, plan,
+  rentang waktu, progress bar, dan akses detail.
+- `lib/features/fasting/presentation/session_details.dart` — bottom sheet detail
+  sesi.
+- Test: `test/history_test.dart`.
 
-## Task 14 — Hexagonal Home and Dependency Foundation
-- Replaced the circular fasting progress indicator with a responsive, animated six-segment hexagonal ring; added elapsed/remaining progress and active-session time details without introducing sample data.
-- Added `flutter_animate`, `fl_chart`, `table_calendar`, `sqflite`, `path`, `intl`, `flutter_local_notifications`, `timezone`, and `flutter_timezone`. Existing `shared_preferences` persistence remains unchanged; database, chart, calendar, and notification packages are foundations for later features.
-- Selected `flutter_local_notifications` 22.3.3 to remain compatible with the project's Android SDK 36 / AGP 9.1.0 setup. Enabled core-library desugaring and declared notification/boot permissions and scheduled-notification receivers; runtime scheduling and timezone initialization remain out of scope.
-- Did not add `google_fonts` (the existing system sans-serif needs no network font loading), `flutter_svg` (no SVG assets), or Riverpod (the current app state/repository architecture is sufficient).
-- Reviewed `Blueprint.md`; `.github/copilot-instructions.md` was not present.
-- Verified with `flutter pub get`, `flutter analyze`, all 32 Flutter tests, `git diff --check`, and a successful `flutter build apk --debug`. Gradle emitted a non-blocking Android SDK XML version warning (tooling recognizes XML v3 while an installed SDK file uses v4).
+### Task 10 — Progress
+
+- `lib/features/fasting/domain/fasting_stats.dart` — total, rata-rata, filter
+  rentang, dan agregasi harian dari sesi completed.
+- `lib/features/progress/presentation/progress_screen.dart` — ringkasan 7/30
+  hari, total sesi, total durasi, rata-rata, dan grafik batang.
+- Home menampilkan quick stats minggu berjalan dari data yang sama.
+- Tidak ada data demo atau angka fabrikasi.
+- Test: `test/progress_test.dart`.
+
+### Task 11 — Profile and settings
+
+- `lib/features/profile/presentation/profile_screen.dart` — plan aktif, edit
+  plan, informasi aplikasi, privacy note, health note, dan reset data.
+- Reset data memakai konfirmasi dan menghapus plan, sesi aktif, serta history.
+- Test: `test/profile_test.dart`.
+
+### Task 12 — UI polish and responsive checks
+
+- Penyempurnaan tema, kontras teks sekunder, timer ring, plan cards, dialog,
+  history tile, summary, dan empty state.
+- Layout dibatasi `maxWidth: 600` dan diuji pada ukuran ponsel kecil, ponsel
+  biasa, tablet, serta text scale besar.
+- Test: `test/layout_test.dart`, `test/widget_test.dart`.
+
+### Task 13 — Final verification
+
+- `test/acceptance_test.dart` menjalankan skenario Blueprint §17:
+  pilih plan → start → restart → timer akurat → end → summary → history →
+  sesi baru tanpa merusak data lama.
+- Konfigurasi Android memakai AGP 9.1.1 dan Kotlin 2.4.0.
+- Build debug APK berhasil dibuat.
+- Verifikasi akhir: analyzer bersih dan 64 test lulus.
+
+### Post-task — UI refinement
+
+- Commit `a65e9e1` merapikan tema, komponen presentasi, plan selection, history,
+  progress, profile, dan timer.
+- Tidak ada perubahan scope produk.
+
+## Architecture decisions
+
+1. **Local-first, tanpa backend.** Tidak ada akun, autentikasi, cloud sync, atau
+   analytics. Semua data berada di perangkat.
+2. **`shared_preferences` untuk semua data MVP.** Blueprint menyarankan Hive atau
+   sqflite untuk sesi terstruktur; implementasi memilih `shared_preferences` agar
+   dependency tetap minimal dan volume data proyek sekolah masih kecil. Semua
+   sesi disimpan sebagai satu JSON list; setiap perubahan menulis ulang list.
+   Konsekuensinya: belum ada migrasi/versioning dan performa akan menurun jika
+   history sangat besar.
+3. **Timestamp sebagai sumber kebenaran.** Tidak ada `elapsedSeconds++`; elapsed,
+   remaining, progress, dan target end selalu diturunkan dari `startAt`.
+4. **UTC untuk storage, lokal untuk tampilan.** `startAt`/`endAt` disimpan sebagai
+   ISO 8601 UTC lalu diubah ke timezone lokal saat dibaca.
+5. **Satu sesi aktif.** `startFasting()` tidak melakukan apa pun jika sudah ada
+   sesi aktif, sehingga double tap tidak membuat sesi ganda.
+6. **Plan snapshot.** Sesi menyimpan `planId` dan `planNameSnapshot`; perubahan
+   plan tidak mengubah target sesi yang sedang berjalan.
+7. **Cancel = discard.** Untuk MVP, sesi yang dibatalkan setelah konfirmasi
+   dibuang dan tidak masuk history.
+8. **Tidak auto-end.** Mencapai target hanya menandai “Target reached”; sesi tetap
+   berjalan sampai pengguna mengakhiri.
+9. **Statistik hanya dari sesi completed.** Tidak ada seed data yang terlihat
+   seperti data pengguna. Minggu dimulai Senin; agregasi harian memakai tanggal
+   mulai sesi.
+10. **State sederhana.** `ChangeNotifier` + `InheritedNotifier` dianggap cukup
+    untuk skala aplikasi; tidak menambah package state management.
+
+## Implemented vs deferred
+
+| Scope | Status | Catatan |
+|---|---|---|
+| Dashboard + timer | Selesai | Termasuk idle/active state |
+| Plan 14:10, 16:8, 18:6, 20:4 | Selesai | Plan selection + persistence |
+| Start/End/Cancel session | Selesai | Konfirmasi + summary |
+| Local persistence + recovery | Selesai | `shared_preferences` |
+| History + detail + filter | Selesai | All / This week |
+| Progress 7/30 hari | Selesai | P1 yang sempat dikerjakan |
+| Profile + reset data | Selesai | Dengan konfirmasi |
+| Onboarding | Ditunda | Opsional di Blueprint |
+| Weight log | Ditunda | P1 |
+| Water tracker | Ditunda | P1 |
+| Reminder UI/notification | Ditunda | P1 |
+| Dark mode | Ditunda | P1 |
+| AI food scanner, barcode, cloud, akun, sosial | Tidak dikerjakan | P2 / out of scope |
+
+## Verification evidence
+
+Per 25 November 2026 (setelah perapian dokumen dan metadata branding):
+
+```text
+flutter analyze  -> No issues found! (6.8s)
+flutter test     -> 00:10 +64: All tests passed!
+flutter build web --release -> Built build\web
+flutter build apk --debug   -> Built build\app\outputs\flutter-apk\app-debug.apk
+```
+
+Cakupan test:
+
+- `acceptance_test.dart` — alur end-to-end + restart.
+- `fasting_controller_test.dart` — transisi state, double start, plan snapshot.
+- `fasting_repository_test.dart` — persistence, data rusak, recovery.
+- `home_timer_test.dart` — perhitungan timer dan target.
+- `end_flow_test.dart` — konfirmasi, cancel, summary.
+- `history_test.dart`, `progress_test.dart`, `profile_test.dart` — layar dan data.
+- `layout_test.dart` — overflow pada beberapa ukuran layar dan text scale.
+- `widget_test.dart` — dashboard idle dan navigasi.
+
+Yang **belum** diverifikasi ulang pada sesi ini:
+
+- Menjalankan aplikasi di emulator/perangkat fisik secara manual.
+- Build release Android/iOS/desktop.
+- Notifikasi, dark mode, dan fitur P1 yang ditunda.
+
+## Known limitations
+
+- Penulisan storage memakai `unawaited(...)`. Jika proses mati tepat di antara
+  penyimpanan completed dan penghapusan active, sesi dapat muncul di history
+  sekaligus masih aktif saat restart berikutnya.
+- Tidak ada penanganan error yang terlihat pengguna jika penulisan storage gagal.
+- Home menghitung tanggal dan statistik saat build; jika aplikasi dibiarkan
+  terbuka melewati tengah malam, teks tanggal/minggu baru berubah setelah ada
+  rebuild.
+- Format tanggal dan seluruh UI masih berbahasa Inggris, ditulis manual tanpa
+  `intl`.
+- Belum ada migrasi/versioning untuk JSON yang tersimpan.
+- Debug APK berukuran besar karena mode debug; belum ada release build final.
+
+## Dokumen acuan
+
+- `Blueprint.md` — sumber kebenaran produk dan acceptance criteria.
+- `antigravity-instruction.md` — aturan kerja dan 13 task (acuan tunggal urutan
+  task).
+- `README.md` — ringkasan proyek, cara menjalankan, dan alur demo.
+
+Duplikat dokumen lama (`fasting_tracker_product_blueprint (1).md` dan
+`antigravity_task_by_task_instructions.md`) dihapus karena isinya identik
+byte-per-byte dengan dua dokumen acuan di atas.

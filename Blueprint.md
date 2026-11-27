@@ -1,9 +1,10 @@
-# Product Blueprint — Fasting Tracker
+# Product Blueprint — Fastise (Fasting Tracker)
 
 > Dokumen acuan produk dan implementasi untuk AI coding assistant.  
 > Status: MVP / UI-focused school project  
 > Referensi produk: GoFasting — https://play.google.com/store/apps/details?id=gofasting.fastingtracker.fasting.intermittentfasting  
-> Nama proyek: sementara, gunakan `Fasting Tracker` sampai nama final dipilih.
+> Nama proyek: **Fastise** (nama final)  
+> Status implementasi: lihat [`IMPLEMENTATION_LOG.md`](IMPLEMENTATION_LOG.md). Urutan kerja resmi: 13 task di [`antigravity-instruction.md`](antigravity-instruction.md).
 
 ---
 
@@ -98,6 +99,11 @@ Jangan mengasumsikan semua pengguna ingin menurunkan berat badan. Tujuan penggun
 - Advanced analytics.
 
 **Scope lock:** selesaikan P0 sebelum menyentuh P1 atau P2.
+
+**Status implementasi:** seluruh P0 selesai dan terverifikasi. Progress (weekly
+summary 7/30 hari) sudah dikerjakan sebagai P1; weight log, water tracker,
+reminder UI, dan dark mode sengaja ditunda untuk MVP sekolah ini. Onboarding
+opsional tidak dibuat. Rincian ada di `IMPLEMENTATION_LOG.md`.
 
 ---
 
@@ -317,6 +323,13 @@ Pilihan penyimpanan bergantung pada stack:
 - React Native: AsyncStorage untuk preferensi; SQLite untuk data sesi.
 - Web prototype: localStorage untuk demo sederhana, IndexedDB jika data lebih kompleks.
 
+**Keputusan implementasi Fastise:** MVP memakai `shared_preferences` untuk plan,
+sesi aktif, dan history sekaligus (JSON list), bukan Hive/sqflite. Alasannya:
+volume data proyek sekolah kecil, dependency tetap minimal, dan seluruh data
+mudah diperiksa saat demo. Konsekuensinya, belum ada migrasi/versioning dan
+seluruh history ditulis ulang setiap perubahan. Keputusan lengkap ada di
+`IMPLEMENTATION_LOG.md`.
+
 Pisahkan:
 - UI/presentation.
 - Business logic.
@@ -463,8 +476,6 @@ Jika menggunakan stack lain, pertahankan pemisahan tanggung jawab yang sama.
 
 ## 11. Implementation Plan — Short Timeline
 
-Urutan Task berikut adalah urutan kanonik proyek. Versi lama yang membagi pekerjaan ke delapan Task tidak lagi digunakan.
-
 Urutan kerja yang disarankan:
 
 ### Phase 1 — Foundation
@@ -543,7 +554,7 @@ Aplikasi ini adalah **habit/session tracker**, bukan alat diagnosis atau layanan
 
 Contoh disclaimer UI:
 
-"Fasting Tracker is a tracking tool, not medical advice. Fasting may not be suitable for everyone. Consult a qualified healthcare professional if you are unsure whether fasting is appropriate for you."
+"Fastise is a tracking tool, not medical advice. Fasting may not be suitable for everyone. Consult a qualified healthcare professional if you are unsure whether fasting is appropriate for you."
 
 ---
 
@@ -555,7 +566,7 @@ Salin prompt berikut sebagai instruksi utama ketika meminta AI membangun aplikas
 You are a senior mobile application engineer and product-minded UI/UX developer.
 
 PROJECT
-Build a mobile application called "Fasting Tracker" (working title), inspired by the product category and core workflow of GoFasting. This is a school project with a short development timeline. The goal is a polished, functional MVP, not a full commercial health platform.
+Build a mobile application called "Fastise", inspired by the product category and core workflow of GoFasting. This is a school project with a short development timeline. The goal is a polished, functional MVP, not a full commercial health platform.
 
 PRODUCT GOAL
 Help users select a fasting schedule, start and end a fasting session, see an accurate live timer, and review completed sessions.
@@ -743,23 +754,29 @@ Untuk menghindari AI menghasilkan kode yang terlihat benar tetapi sulit dirawat:
 7. Jangan biarkan AI menambahkan fitur di luar scope tanpa alasan.
 8. Jalankan aplikasi dan uji interaksi nyata setelah setiap milestone.
 
-### Suggested task sequence
+### Official task sequence
+
+Urutan task yang dipakai proyek ini adalah 13 task di
+[`antigravity-instruction.md`](antigravity-instruction.md). Ringkasannya:
 
 ```text
-Task 1: Inspect the project and propose a clean implementation plan.
-Task 2: Build the app foundation, theme, and navigation.
-Task 3: Build the static Home dashboard UI.
-Task 4: Build fasting plan selection UI and save behavior.
-Task 5: Implement the fasting domain model and session state.
-Task 6: Implement the timestamp-based fasting timer.
-Task 7: Implement local persistence and app restart recovery.
-Task 8: Implement end-session confirmation and session summary.
-Task 9: Build history and empty states.
-Task 10: Build the progress summary.
-Task 11: Build profile and minimal settings.
-Task 12: Polish responsive layout and fix bugs.
-Task 13: Run final end-to-end MVP verification.
+Task 1  — Project inspection and implementation assessment
+Task 2  — App foundation, theme, and navigation
+Task 3  — Static Home Dashboard UI
+Task 4  — Fasting Plan Selection UI and behavior
+Task 5  — Fasting domain model and session state
+Task 6  — Timestamp-based fasting timer
+Task 7  — Local persistence and recovery
+Task 8  — End Fasting flow and session summary
+Task 9  — History screen
+Task 10 — Progress summary
+Task 11 — Profile and settings (minimal)
+Task 12 — UI polish, responsive checks, and bug fixing
+Task 13 — Final MVP verification
 ```
+
+Status per 25 November 2026: Task 1–13 selesai. Lihat
+`IMPLEMENTATION_LOG.md` untuk catatan per task dan hasil verifikasi.
 
 ---
 
@@ -777,5 +794,9 @@ Proyek dianggap selesai ketika skenario berikut berjalan:
 8. Aplikasi menampilkan ringkasan sesi.
 9. Sesi yang selesai muncul di History.
 10. Pengguna dapat memulai sesi berikutnya tanpa merusak data sebelumnya.
+
+**Status verifikasi:** skenario di atas dijalankan otomatis oleh
+`test/acceptance_test.dart` (termasuk simulasi restart aplikasi) dan lulus.
+Ringkasan hasil ada di `IMPLEMENTATION_LOG.md`.
 
 **Prioritas akhir:** timer yang benar + dashboard yang jelas + alur Start/End yang solid lebih bernilai daripada sepuluh fitur tambahan yang setengah jadi.

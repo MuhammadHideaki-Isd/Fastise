@@ -1,30 +1,88 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:fastise/main.dart';
+import 'package:fastise/app/app.dart';
+import 'package:fastise/features/fasting/application/fasting_controller.dart';
+import 'package:fastise/features/fasting/domain/fasting_plan.dart';
+
+Widget _app([FastingController? controller]) =>
+    FastiseApp(controller: controller ?? FastingController());
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('shows the idle home dashboard and bottom navigation', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_app());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Not fasting'), findsOneWidget);
+    expect(find.text('00:00:00'), findsOneWidget);
+    expect(find.text('Start Fasting'), findsOneWidget);
+    expect(find.text('16:8'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('No sessions yet'), 200);
+    expect(find.text('No sessions yet'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.text('History'));
+    await tester.pump();
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 2);
+  });
+
+  testWidgets('profile shortcut opens the Profile tab', (tester) async {
+    await tester.pumpWidget(_app());
+
+    await tester.tap(find.byTooltip('Open profile'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 3);
+  });
+
+  testWidgets('home fits a small screen without overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app());
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('choosing a plan updates the home dashboard', (tester) async {
+    final controller = FastingController();
+    await tester.pumpWidget(_app(controller));
+    expect(find.text('Target 16 h'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('16:8'));
+    await tester.pump();
+    await tester.tap(find.text('16:8'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose your fasting plan'), findsOneWidget);
+    expect(find.text('Selected'), findsOneWidget);
+
+    await tester.tap(find.text('18:6'));
+    await tester.pump();
+    // Selection is only a draft until Save Plan.
+    expect(controller.selectedPlan.id, '16-8');
+
+    await tester.tap(find.text('Save Plan'));
+    await tester.pumpAndSettle();
+
+    expect(controller.selectedPlan.id, '18-6');
+    expect(find.text('18:6'), findsOneWidget);
+    expect(find.text('Target 18 h'), findsOneWidget);
+  });
+
+  test('presets are the four blueprint plans', () {
+    expect(FastingPlan.presets.map((p) => p.name), [
+      '14:10',
+      '16:8',
+      '18:6',
+      '20:4',
+    ]);
+    for (final p in FastingPlan.presets) {
+      expect(p.fastingHours + p.eatingHours, 24);
+    }
+    expect(FastingPlan.byId('nope'), isNull);
   });
 }
