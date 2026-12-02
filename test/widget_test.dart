@@ -70,7 +70,14 @@ void main() {
 
     expect(controller.selectedPlan.id, '18-6');
     expect(find.text('18:6'), findsOneWidget);
+    // The hero card is above the scrolled-to plan card; scroll back up.
+    await tester.scrollUntilVisible(
+      find.text('Target 18 h'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Target 18 h'), findsOneWidget);
+    expect(find.text('Fasting 18 h'), findsOneWidget); // timeline legend
   });
 
   test('presets are the four blueprint plans', () {

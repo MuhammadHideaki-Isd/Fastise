@@ -8,6 +8,7 @@ import '../../../../shared/widgets/confirmation_dialog.dart';
 import '../../../fasting/application/fasting_controller.dart';
 import '../../../fasting/application/fasting_scope.dart';
 import '../../../fasting/presentation/session_summary_screen.dart';
+import 'fasting_timeline.dart';
 import 'fasting_timer.dart';
 
 /// Timer ring + primary CTA. While a session is active it repaints every
@@ -85,23 +86,34 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (session == null)
               FastingTimer(
                 statusLabel: 'Not fasting',
                 timeText: '00:00:00',
-                progress: 0,
                 caption: 'Target ${controller.selectedPlan.fastingHours} h',
               )
             else
               FastingTimer(
                 statusLabel: 'Fasting',
                 timeText: formatClock(session.elapsed(now)),
-                progress: session.progress(now),
+                active: true,
                 caption: session.reachedTarget(now)
                     ? 'Target reached'
                     : '${formatDuration(session.remaining(now))} left',
               ),
+            const SizedBox(height: 24),
+            // Active sessions draw their own snapshot, not the current plan.
+            FastingTimeline(
+              fastingHours: session == null
+                  ? controller.selectedPlan.fastingHours
+                  : session.plannedDurationMinutes ~/ 60,
+              eatingHours: session == null
+                  ? controller.selectedPlan.eatingHours
+                  : (24 - session.plannedDurationMinutes ~/ 60).clamp(1, 23),
+              elapsed: session?.elapsed(now),
+            ),
             if (session != null) ...[
               const SizedBox(height: 20),
               Row(
@@ -124,7 +136,6 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                 const SizedBox(height: 12),
                 Text(
                   'You can keep going or end the session whenever you like.',
-                  textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -173,6 +184,7 @@ class _TimeInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
