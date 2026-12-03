@@ -29,53 +29,125 @@ class _HistoryScreenState extends State<HistoryScreen> {
         : all;
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        children: [
-          Text(
-            'History',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 16),
-          SegmentedButton<_Range>(
-            segments: const [
-              ButtonSegment(value: _Range.all, label: Text('All')),
-              ButtonSegment(value: _Range.week, label: Text('This week')),
-            ],
-            selected: {_range},
-            onSelectionChanged: (s) => setState(() => _range = s.first),
-          ),
-          const SizedBox(height: 20),
-          if (sessions.isEmpty)
-            EmptyState(
-              icon: Icons.history,
-              title: all.isEmpty ? 'No sessions yet' : 'No sessions this week',
-              message: all.isEmpty
-                  ? 'Completed fasts will appear here.'
-                  : 'Switch to All to see earlier sessions.',
-            )
-          else
-            for (var i = 0; i < sessions.length; i++) ...[
-              if (i == 0 ||
-                  !isSameDay(sessions[i].startAt, sessions[i - 1].startAt)) ...[
-                if (i != 0) const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    formatDate(sessions[i].startAt, full: true),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w700,
+      bottom: false,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'History',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                      ),
                     ),
                   ),
+                  if (sessions.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.32),
+                        ),
+                      ),
+                      child: Text(
+                        '${sessions.length} logged',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: AppColors.primaryBright,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tap any completed session to inspect its details.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
                 ),
-              ],
-              SessionHistoryTile(session: sessions[i]),
-              const SizedBox(height: 8),
+              ),
+              const SizedBox(height: 18),
+              SegmentedButton<_Range>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: _Range.all, label: Text('All')),
+                  ButtonSegment(value: _Range.week, label: Text('This week')),
+                ],
+                selected: {_range},
+                onSelectionChanged: (s) => setState(() => _range = s.first),
+              ),
+              const SizedBox(height: 22),
+              if (sessions.isEmpty)
+                EmptyState(
+                  icon: Icons.history_rounded,
+                  title: all.isEmpty
+                      ? 'No sessions yet'
+                      : 'No sessions this week',
+                  message: all.isEmpty
+                      ? 'Completed fasts will appear here.'
+                      : 'Switch to All to see earlier sessions.',
+                )
+              else
+                for (var i = 0; i < sessions.length; i++) ...[
+                  if (i == 0 ||
+                      !isSameDay(
+                        sessions[i].startAt,
+                        sessions[i - 1].startAt,
+                      )) ...[
+                    if (i != 0) const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.55,
+                                  ),
+                                  blurRadius: 6,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Flexible(
+                            child: Text(
+                              formatDate(sessions[i].startAt, full: true),
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  SessionHistoryTile(session: sessions[i]),
+                  const SizedBox(height: 10),
+                ],
             ],
-        ],
+          ),
+        ),
       ),
     );
   }

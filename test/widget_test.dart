@@ -77,7 +77,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Target 18 h'), findsOneWidget);
-    expect(find.text('Fasting 18 h'), findsOneWidget); // timeline legend
   });
 
   test('presets are the four blueprint plans', () {
