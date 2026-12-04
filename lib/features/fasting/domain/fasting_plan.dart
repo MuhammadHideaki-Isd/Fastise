@@ -27,10 +27,36 @@ class FastingPlan {
     eatingHours: 8,
   );
 
+  static const customMinHours = 12;
+  static const customMaxHours = 23;
+
+  bool get isCustom => id.startsWith(_customPrefix);
+
+  static const _customPrefix = 'custom-';
+
+  /// A user-defined plan. Null outside 12–23 fasting hours, so a plan can
+  /// never ask for 24 hours or more.
+  static FastingPlan? custom(int fastingHours) {
+    if (fastingHours < customMinHours || fastingHours > customMaxHours) {
+      return null;
+    }
+    final eating = 24 - fastingHours;
+    return FastingPlan(
+      id: '$_customPrefix$fastingHours',
+      name: '$fastingHours:$eating',
+      fastingHours: fastingHours,
+      eatingHours: eating,
+    );
+  }
+
   /// Returns null for unknown ids (e.g. malformed stored data).
   static FastingPlan? byId(String? id) {
     for (final plan in presets) {
       if (plan.id == id) return plan;
+    }
+    if (id != null && id.startsWith(_customPrefix)) {
+      final hours = int.tryParse(id.substring(_customPrefix.length));
+      if (hours != null) return custom(hours);
     }
     return null;
   }

@@ -14,6 +14,7 @@ class PlanSelectionScreen extends StatefulWidget {
 
 class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
   FastingPlan? _selected;
+  int? _customHours;
 
   void _save(FastingController controller, FastingPlan plan) {
     controller.selectPlan(plan);
@@ -25,6 +26,12 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     final controller = FastingScope.of(context);
     final selected = _selected ?? controller.selectedPlan;
     final theme = Theme.of(context);
+    final customHours =
+        _customHours ??
+        (controller.selectedPlan.isCustom
+            ? controller.selectedPlan.fastingHours
+            : 17);
+    final custom = FastingPlan.custom(customHours)!;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Fasting plan')),
@@ -65,7 +72,22 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      const SizedBox(height: 4),
+                      _PlanCard(
+                        plan: custom,
+                        title: 'Custom · ${custom.name}',
+                        selected: selected.isCustom,
+                        onTap: () => setState(() => _selected = custom),
+                        footer: selected.isCustom
+                            ? _HoursStepper(
+                                hours: customHours,
+                                onChanged: (h) => setState(() {
+                                  _customHours = h;
+                                  _selected = FastingPlan.custom(h);
+                                }),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -125,11 +147,19 @@ class _PlanCard extends StatelessWidget {
     required this.plan,
     required this.selected,
     required this.onTap,
+    this.title,
+    this.footer,
   });
 
   final FastingPlan plan;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Defaults to the plan name.
+  final String? title;
+
+  /// Extra controls under the bar (the custom hours stepper).
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +197,7 @@ class _PlanCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              plan.name,
+                              title ?? plan.name,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontFamily: AppColors.fontDisplay,
                                 fontWeight: FontWeight.w700,
@@ -254,12 +284,65 @@ class _PlanCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (footer != null) ...[const SizedBox(height: 14), footer!],
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// −/+ for custom fasting hours, limited to 12–23.
+class _HoursStepper extends StatelessWidget {
+  const _HoursStepper({required this.hours, required this.onChanged});
+
+  final int hours;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Fasting hours (${FastingPlan.customMinHours}–'
+            '${FastingPlan.customMaxHours})',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        IconButton.outlined(
+          tooltip: 'Fewer hours',
+          onPressed: hours > FastingPlan.customMinHours
+              ? () => onChanged(hours - 1)
+              : null,
+          icon: const Icon(Icons.remove_rounded),
+        ),
+        SizedBox(
+          width: 52,
+          child: Text(
+            '$hours h',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFamily: AppColors.fontDisplay,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        IconButton.outlined(
+          tooltip: 'More hours',
+          onPressed: hours < FastingPlan.customMaxHours
+              ? () => onChanged(hours + 1)
+              : null,
+          icon: const Icon(Icons.add_rounded),
+        ),
+      ],
     );
   }
 }
