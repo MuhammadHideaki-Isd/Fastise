@@ -18,6 +18,7 @@ import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import '../features/autostart/application/auto_start_service.dart';
 import '../features/notifications/application/reminder_service.dart';
+import '../features/ramadan/application/ramadan_service.dart';
 
 class FastiseApp extends StatefulWidget {
   const FastiseApp({
@@ -28,6 +29,7 @@ class FastiseApp extends StatefulWidget {
     this.widgetSync,
     this.reminders,
     this.autoStart,
+    this.ramadan,
   });
 
   final FastingController controller;
@@ -40,6 +42,7 @@ class FastiseApp extends StatefulWidget {
   final HomeWidgetSync? widgetSync;
   final ReminderService? reminders;
   final AutoStartService? autoStart;
+  final RamadanService? ramadan;
 
   @override
   State<FastiseApp> createState() => _FastiseAppState();
@@ -109,6 +112,10 @@ class _FastiseAppState extends State<FastiseApp> with WidgetsBindingObserver {
     final autoStart = widget.autoStart;
     if (autoStart != null) {
       scoped = AutoStartScope(service: autoStart, child: scoped);
+    }
+    final ramadan = widget.ramadan;
+    if (ramadan != null) {
+      scoped = RamadanScope(service: ramadan, child: scoped);
     }
     return scoped;
   }

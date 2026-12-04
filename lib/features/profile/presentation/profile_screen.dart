@@ -8,6 +8,8 @@ import '../../fasting/presentation/plan_selection_screen.dart';
 import '../../autostart/application/auto_start_service.dart';
 import '../../autostart/presentation/auto_start_screen.dart';
 import '../../notifications/application/reminder_service.dart';
+import '../../ramadan/application/ramadan_service.dart';
+import '../../ramadan/presentation/ramadan_screen.dart';
 import '../../notifications/presentation/notification_settings_screen.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../widget/data/home_widget_sync.dart';
@@ -19,6 +21,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final reminders = ReminderScope.maybeOf(context);
     final autoStart = AutoStartScope.maybeOf(context);
+    final ramadan = RamadanScope.maybeOf(context);
     final controller = FastingScope.of(context);
     final plan = controller.selectedPlan;
     final theme = Theme.of(context);
@@ -236,6 +239,19 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const AutoStartScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+                if (ramadan != null) ...[
+                  const SizedBox(height: 10),
+                  _NavRow(
+                    icon: Icons.nights_stay_outlined,
+                    title: 'Ramadan & sunnah',
+                    subtitle: ramadanSummary(ramadan),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RamadanScreen(),
                       ),
                     ),
                   ),

@@ -67,6 +67,15 @@ class AutoStartService extends ChangeNotifier with WidgetsBindingObserver {
 
   AutoStartSchedule get schedule => _schedule;
 
+  /// Imsak/maghrib for a day (set by Ramadan settings once a city is
+  /// chosen). Needed for `followImsak` schedules.
+  ImsakFor? imsakFor;
+  DawnToDuskTarget? Function(DateTime slot)? targetFor;
+
+  /// What a fast started from [slot] runs to, when it follows imsak.
+  DawnToDuskTarget? targetForSlot(DateTime slot) =>
+      _schedule.followImsak ? targetFor?.call(slot) : null;
+
   /// Future slots, as announced to the OS.
   List<DateTime> upcoming() {
     final c = _controller;
@@ -76,6 +85,7 @@ class AutoStartService extends ChangeNotifier with WidgetsBindingObserver {
       now: c.now(),
       lastHandled: AutoStartStore.lastHandled(_prefs),
       active: c.activeSession,
+      imsakFor: imsakFor,
     );
   }
 
@@ -88,6 +98,7 @@ class AutoStartService extends ChangeNotifier with WidgetsBindingObserver {
       now: c.now(),
       lastHandled: AutoStartStore.lastHandled(_prefs),
       active: c.activeSession,
+      imsakFor: imsakFor,
     );
     return slots.isEmpty ? null : slots.first;
   }
@@ -129,10 +140,11 @@ class AutoStartService extends ChangeNotifier with WidgetsBindingObserver {
       lastHandled: AutoStartStore.lastHandled(_prefs),
       active: c.activeSession,
       completed: c.sessions,
+      imsakFor: imsakFor,
     );
     if (due != null && !cancelled.contains(due)) {
       unawaited(AutoStartStore.setLastHandled(_prefs, due));
-      c.startFasting(at: due);
+      c.startFasting(at: due, target: targetForSlot(due));
     }
     _arm();
   }

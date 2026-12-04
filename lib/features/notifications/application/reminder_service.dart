@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../autostart/application/auto_start_service.dart';
 import '../../fasting/application/fasting_controller.dart';
+import '../../ramadan/application/ramadan_service.dart';
 import '../domain/reminders.dart';
 
 /// What the phone currently allows. Both are true off Android.
@@ -48,6 +49,7 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   final ReminderPlatform _platform;
   FastingController? _controller;
   AutoStartService? _autoStart;
+  RamadanService? _ramadan;
   ReminderSettings _settings;
   ReminderPermissions _permissions = const ReminderPermissions(
     notifications: true,
@@ -72,13 +74,16 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> attach(
     FastingController controller, {
     AutoStartService? autoStart,
+    RamadanService? ramadan,
   }) async {
     _controller = controller;
     _autoStart = autoStart;
+    _ramadan = ramadan;
     await _guard(_platform.init);
     await refreshPermissions();
     controller.addListener(_onFastingChanged);
     autoStart?.addListener(_onFastingChanged);
+    ramadan?.addListener(_onFastingChanged);
     WidgetsBinding.instance.addObserver(this);
     await _sync();
   }
@@ -87,6 +92,7 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     _controller?.removeListener(_onFastingChanged);
     _autoStart?.removeListener(_onFastingChanged);
+    _ramadan?.removeListener(_onFastingChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -158,7 +164,9 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
         fastingHours: c.selectedPlan.fastingHours,
         planName: c.selectedPlan.name,
         settings: _settings,
+        targetFor: _autoStart?.targetForSlot,
       ),
+      ...?_ramadan?.reminders(),
     ];
     final key = '${_permissions.exact}|$reminders';
     if (key == _lastScheduled) return;

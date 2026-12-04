@@ -10,6 +10,7 @@ import '../../fasting/domain/fasting_stats.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
 import '../../fasting/presentation/session_history_tile.dart';
 import 'widgets/fasting_hero_card.dart';
+import 'widgets/ramadan_card.dart';
 import 'widgets/week_strip_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -159,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 14),
                 // Centerpiece Ring + 3 Equalizer Metric Bars + Pill CTA (Screen 2)
                 const FastingHeroCard(),
+                const RamadanCard(),
                 const SizedBox(height: 16),
                 // Dual Split Highlight Cards (modeled after Screen 3 right)
                 Row(

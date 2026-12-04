@@ -10,6 +10,9 @@ import '../domain/session_edit.dart';
 /// App-wide fasting state: selected plan, the single active session,
 /// completed sessions, and first-launch onboarding state. With a [repository],
 /// state is restored on creation and saved after every change.
+/// End time and label for an imsak→maghrib fast (Ramadan or sunnah).
+typedef DawnToDuskTarget = ({DateTime end, String name});
+
 class FastingController extends ChangeNotifier {
   FastingController({
     FastingPlan plan = FastingPlan.defaultPlan,
@@ -58,19 +61,27 @@ class FastingController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set by Ramadan mode: for a fast starting at `start`, the maghrib it
+  /// should run to, or null to use the selected plan.
+  DawnToDuskTarget? Function(DateTime start)? dawnToDuskTarget;
+
   /// Starts a session with the selected plan. No-op (returns null) when one
   /// is already active, so double taps cannot create two sessions. [at] is
-  /// the start time for a scheduled auto-start (defaults to now).
-  FastingSession? startFasting({DateTime? at}) {
+  /// the start time for a scheduled auto-start (defaults to now). A
+  /// [target] (imsak→maghrib fasts) replaces the plan's length.
+  FastingSession? startFasting({DateTime? at, DawnToDuskTarget? target}) {
     if (_active != null) return null;
     final start = at ?? now();
     final plan = _selectedPlan;
+    final dusk = target ?? dawnToDuskTarget?.call(start);
+    final duskMinutes = dusk?.end.difference(start).inMinutes ?? 0;
+    final useDusk = dusk != null && duskMinutes > 0;
     _active = FastingSession(
       id: start.microsecondsSinceEpoch.toString(),
-      planId: plan.id,
-      planNameSnapshot: plan.name,
+      planId: useDusk ? 'dawn-to-dusk' : plan.id,
+      planNameSnapshot: useDusk ? dusk.name : plan.name,
       startAt: start,
-      plannedDurationMinutes: plan.fastingHours * 60,
+      plannedDurationMinutes: useDusk ? duskMinutes : plan.fastingHours * 60,
     );
     unawaited(_repo?.saveActive(_active));
     notifyListeners();

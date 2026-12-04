@@ -9,9 +9,14 @@ class AutoStartSchedule {
     this.weekdays = const {1, 2, 3, 4, 5, 6, 7},
     this.since,
     this.skippedDays = const {},
+    this.followImsak = false,
   });
 
   final bool enabled;
+
+  /// Start at each day's imsak (city from Ramadan settings) instead of a
+  /// fixed time; used by the Monday–Thursday sunnah preset and Ramadan.
+  final bool followImsak;
 
   /// Start time as minutes after midnight (local time).
   final int minuteOfDay;
@@ -32,12 +37,14 @@ class AutoStartSchedule {
     Set<int>? weekdays,
     DateTime? since,
     Set<String>? skippedDays,
+    bool? followImsak,
   }) => AutoStartSchedule(
     enabled: enabled ?? this.enabled,
     minuteOfDay: minuteOfDay ?? this.minuteOfDay,
     weekdays: weekdays ?? this.weekdays,
     since: since ?? this.since,
     skippedDays: skippedDays ?? this.skippedDays,
+    followImsak: followImsak ?? this.followImsak,
   );
 
   Map<String, Object?> toJson() => {
@@ -46,6 +53,7 @@ class AutoStartSchedule {
     'weekdays': weekdays.toList()..sort(),
     'since': since?.toUtc().toIso8601String(),
     'skippedDays': skippedDays.toList()..sort(),
+    'followImsak': followImsak,
   };
 
   /// Malformed data falls back to "off" with defaults, never throws.
@@ -68,6 +76,7 @@ class AutoStartSchedule {
         since: DateTime.tryParse('${json['since']}')?.toLocal(),
         skippedDays:
             (json['skippedDays'] as List?)?.whereType<String>().toSet() ?? {},
+        followImsak: json['followImsak'] == true,
       );
     } catch (_) {
       return const AutoStartSchedule();
@@ -79,22 +88,35 @@ String dayKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
+/// Imsak for a calendar day, or null when no city is set.
+typedef ImsakFor = DateTime? Function(DateTime day);
+
 /// Scheduled start times in (from, to], oldest first. Skipped days and
 /// unchosen weekdays are left out. Built from local dates, so a DST change
-/// keeps the wall-clock time.
-List<DateTime> slotsBetween(AutoStartSchedule s, DateTime from, DateTime to) {
+/// keeps the wall-clock time. With `followImsak`, each slot is that day's
+/// imsak from [imsakFor] (no city: no slots).
+List<DateTime> slotsBetween(
+  AutoStartSchedule s,
+  DateTime from,
+  DateTime to, {
+  ImsakFor? imsakFor,
+}) {
   final out = <DateTime>[];
   if (!s.enabled) return out;
+  if (s.followImsak && imsakFor == null) return out;
   var day = DateTime(from.year, from.month, from.day);
   while (!day.isAfter(to)) {
-    final slot = DateTime(
-      day.year,
-      day.month,
-      day.day,
-      s.minuteOfDay ~/ 60,
-      s.minuteOfDay % 60,
-    );
-    if (slot.isAfter(from) &&
+    final slot = s.followImsak
+        ? imsakFor!(day)
+        : DateTime(
+            day.year,
+            day.month,
+            day.day,
+            s.minuteOfDay ~/ 60,
+            s.minuteOfDay % 60,
+          );
+    if (slot != null &&
+        slot.isAfter(from) &&
         !slot.isAfter(to) &&
         s.weekdays.contains(slot.weekday) &&
         !s.skippedDays.contains(dayKey(slot))) {
@@ -118,13 +140,14 @@ DateTime? dueSlot({
   required DateTime? lastHandled,
   required FastingSession? active,
   required List<FastingSession> completed,
+  ImsakFor? imsakFor,
 }) {
   if (!schedule.enabled || active != null) return null;
   var from = now.subtract(maxSessionLength);
   for (final bound in [schedule.since, lastHandled]) {
     if (bound != null && bound.isAfter(from)) from = bound;
   }
-  final slots = slotsBetween(schedule, from, now);
+  final slots = slotsBetween(schedule, from, now, imsakFor: imsakFor);
   for (final slot in slots.reversed) {
     final error = validateSessionTimes(
       start: slot,
@@ -145,6 +168,7 @@ List<DateTime> upcomingSlots({
   required DateTime? lastHandled,
   required FastingSession? active,
   int days = 8,
+  ImsakFor? imsakFor,
 }) {
   var from = now;
   if (lastHandled != null && lastHandled.isAfter(from)) from = lastHandled;
@@ -153,6 +177,7 @@ List<DateTime> upcomingSlots({
       schedule,
       from,
       now.add(Duration(days: days)),
+      imsakFor: imsakFor,
     ))
       if (active == null || !slot.isBefore(active.targetEndAt)) slot,
   ];

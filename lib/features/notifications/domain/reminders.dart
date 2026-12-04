@@ -59,6 +59,9 @@ enum ReminderKind {
   targetReached,
   eatingWindowClosing,
   autoStarted,
+  imsak,
+  maghrib,
+  sunnahTomorrow,
 }
 
 /// One notification to show at [at]. Ids are stable (fixed per kind for the
@@ -179,17 +182,24 @@ List<Reminder> autoStartReminders({
   required int fastingHours,
   required String planName,
   required ReminderSettings settings,
+  ({DateTime end, String name})? Function(DateTime slot)? targetFor,
 }) {
   final lead = Duration(minutes: settings.leadMinutes);
   final out = <Reminder>[];
   for (final slot in slots) {
-    final target = slot.add(Duration(hours: fastingHours));
+    // Imsak-based slots run to that day's maghrib, not the plan's hours.
+    final dusk = targetFor?.call(slot);
+    final target = dusk?.end ?? slot.add(Duration(hours: fastingHours));
+    final hoursLabel = dusk == null
+        ? '$fastingHours h'
+        : formatDuration(target.difference(slot));
+    final name = dusk?.name ?? planName;
     out.add(
       Reminder(
         ReminderKind.autoStarted,
         slot,
         'Fast started at ${formatTime(slot)}',
-        'Your scheduled $planName fast is running. Not fasting today? Tap '
+        'Your scheduled $name fast is running. Not fasting today? Tap '
             'Cancel and it won’t be saved.',
         id: slotNotificationId(slot, 0),
         autoStartSlot: slot,
@@ -201,7 +211,7 @@ List<Reminder> autoStartReminders({
           ReminderKind.fastEndingSoon,
           target.subtract(lead),
           'Fast ends in ${settings.leadMinutes} min',
-          'Your $planName fast reaches its target at ${formatTime(target)}.',
+          'Your $name fast reaches its target at ${formatTime(target)}.',
           id: slotNotificationId(slot, 1),
         ),
       );
@@ -212,8 +222,7 @@ List<Reminder> autoStartReminders({
           ReminderKind.targetReached,
           target,
           'Fasting target reached',
-          '$fastingHours h done. End the fast in Fastise when you start '
-              'eating.',
+          '$hoursLabel done. End the fast in Fastise when you start eating.',
           id: slotNotificationId(slot, 2),
         ),
       );
