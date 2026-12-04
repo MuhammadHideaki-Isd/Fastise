@@ -94,10 +94,8 @@ void main() {
 
   testWidgets('home quick stats use this week only', (tester) async {
     await tester.pumpWidget(FastiseApp(controller: controller));
-    await tester.scrollUntilVisible(find.text('Avg. duration'), 200);
-
     // Monday 12 Jan: two sessions of 2 h and 1 h -> avg 1 h 30 m.
-    expect(find.text('2'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('2 fasts · 3.0 h total'), 200);
     expect(find.text('1 h 30 m'), findsOneWidget);
   });
 }

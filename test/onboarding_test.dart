@@ -81,7 +81,7 @@ void main() {
       expect(controller.hasSeenOnboarding, isTrue);
       expect(controller.selectedPlan.id, '18-6');
       expect(find.text('Not fasting'), findsOneWidget);
-      expect(find.text('Target 18 h'), findsOneWidget);
+      expect(find.text('18 h'), findsOneWidget);
 
       await tester.runAsync(() => pumpEventQueue());
       await tester.pumpWidget(const SizedBox());

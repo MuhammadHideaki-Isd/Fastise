@@ -35,6 +35,9 @@ abstract final class AppColors {
   static const border = Color(0xFFD9DED5);
   static const borderHighlight = Color(0xFFB7C9BA);
 
+  // Timeline track on the green timer card (bone fill on it: 3.7:1).
+  static const timelineTrack = Color(0xFF49856D);
+
   // Track behind the progress ring and empty bars.
   static const track = Color(0xFFE2E4DB);
 

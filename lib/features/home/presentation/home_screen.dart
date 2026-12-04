@@ -3,27 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/fastise_logo_mark.dart';
-import '../../../shared/widgets/stat_card.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_stats.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
-import '../../fasting/presentation/session_history_tile.dart';
+import '../../fasting/domain/fasting_session.dart';
+import '../../fasting/presentation/session_details.dart';
 import 'widgets/fasting_hero_card.dart';
 import 'widgets/ramadan_card.dart';
-import 'widgets/week_strip_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onProfileTap, this.onProgressTap});
 
   final VoidCallback onProfileTap;
   final VoidCallback? onProgressTap;
-
-  static String _greeting(int hour) {
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -59,11 +51,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final weekStart = startOfWeek(now);
     final weekSessions = sessionsSince(controller.sessions, weekStart);
     final weekStats = statsFor(weekSessions);
-    final activeDaysThisWeek = dailyTotals(
-      weekSessions,
-      now,
-      now.difference(weekStart).inDays + 1,
-    ).where((d) => d.total > Duration.zero).length;
     final dateText = formatDate(now, full: true);
 
     return SafeArea(
@@ -78,187 +65,65 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header modeled after Screen 1 (Avatar + Greeting + Circular Action)
                 Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceElevated,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.42),
-                          width: 1.4,
-                        ),
-                      ),
-                      child: const Center(
-                        child: FastiseLogoMark(
-                          size: 24,
-                          showBadgeContainer: false,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             dateText,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
+                            style: theme.textTheme.bodyMedium?.copyWith(
                               color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 1),
+                          const SizedBox(height: 2),
                           Text(
-                            HomeScreen._greeting(now.hour),
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleLarge?.copyWith(
+                            controller.isFasting ? 'Fasting' : 'Not fasting',
+                            style: theme.textTheme.headlineMedium?.copyWith(
                               fontFamily: AppColors.fontDisplay,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
+                              letterSpacing: -0.6,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    IconButton(
+                    IconButton.outlined(
                       tooltip: 'Open profile',
                       onPressed: widget.onProfileTap,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        backgroundColor: AppColors.surfaceElevated,
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(
-                          color: AppColors.borderHighlight,
-                        ),
-                      ),
-                      icon: Badge(
-                        isLabelVisible: controller.isFasting,
-                        backgroundColor: AppColors.primary,
-                        smallSize: 7,
-                        child: const Icon(
-                          Icons.person_outline_rounded,
-                          size: 21,
-                        ),
-                      ),
+                      icon: const Icon(Icons.person_outline_rounded),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                // Borderless top Week Calendar Strip (modeled after Screen 2 top)
-                WeekStripCard(
-                  now: now,
-                  sessions: controller.sessions,
-                  activeSession: controller.activeSession,
-                  targetHours: plan.fastingHours,
-                ),
-                const SizedBox(height: 14),
-                // Centerpiece Ring + 3 Equalizer Metric Bars + Pill CTA (Screen 2)
+                const SizedBox(height: 16),
                 const FastingHeroCard(),
                 const RamadanCard(),
-                const SizedBox(height: 16),
-                // Dual Split Highlight Cards (modeled after Screen 3 right)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _HighlightFeatureCard(
-                        streakLabel: 'Active Plan',
-                        streakValue: plan.name,
-                        cardTitle: "Today's\nPlan",
-                        actionLabel: 'Edit Plan',
-                        icon: Icons.schedule_rounded,
-                        accent: AppColors.primary,
-                        accentDark: AppColors.primaryDark,
-                        onTap: _openPlanSelection,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _HighlightFeatureCard(
-                        streakLabel: 'Weekly Rhythm',
-                        streakValue: '$activeDaysThisWeek of 7 days',
-                        cardTitle: 'Weekly\nSummary',
-                        actionLabel: 'Daily Stats',
-                        icon: Icons.insights_rounded,
-                        accent: AppColors.textPrimary,
-                        accentDark: AppColors.primaryDark,
-                        onTap: widget.onProgressTap ?? widget.onProfileTap,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 14),
+                _SummaryCard(
+                  planName: plan.name,
+                  average: weekStats.average,
+                  onPlanTap: _openPlanSelection,
+                  onWeekTap: widget.onProgressTap,
                 ),
-                const SizedBox(height: 20),
-                const _SectionLabel('THIS WEEK'),
-                const SizedBox(height: 10),
-                // 3-Column Bento Stat Triad (modeled after Screen 1 left)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final textScale = MediaQuery.textScalerOf(
-                      context,
-                    ).scale(1.0);
-                    final threeCol =
-                        constraints.maxWidth >= 300 && textScale <= 1.3;
-                    final sessionsCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.local_fire_department_outlined,
-                      value: '${weekStats.count}',
-                      label: 'Sessions',
-                      sublabel: 'this week',
-                    );
-                    final avgCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.timelapse_rounded,
-                      value: weekStats.average == null
-                          ? '—'
-                          : formatDuration(weekStats.average!),
-                      label: 'Avg. duration',
-                      sublabel: 'per fast',
-                    );
-                    final totalCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.schedule_rounded,
-                      value:
-                          '${(weekStats.total.inMinutes / 60).toStringAsFixed(1)} h',
-                      label: 'Total',
-                      sublabel: 'logged',
-                    );
-
-                    if (threeCol) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: sessionsCard),
-                          const SizedBox(width: 10),
-                          Expanded(child: avgCard),
-                          const SizedBox(width: 10),
-                          Expanded(child: totalCard),
-                        ],
-                      );
-                    }
-                    return Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: sessionsCard),
-                            const SizedBox(width: 10),
-                            Expanded(child: avgCard),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        totalCard,
-                      ],
-                    );
-                  },
+                const SizedBox(height: 14),
+                _WeekCard(
+                  now: now,
+                  weekStart: weekStart,
+                  sessions: controller.sessions,
+                  running: controller.isFasting,
+                  weekFasts: weekStats.count,
+                  totalHours: weekStats.total.inMinutes / 60,
+                  onDetails: widget.onProgressTap,
                 ),
-                const SizedBox(height: 20),
-                const _SectionLabel('RECENT ACTIVITY'),
+                const SizedBox(height: 22),
+                Text(
+                  'Recent',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontFamily: AppColors.fontDisplay,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 10),
                 if (recent.isEmpty)
                   EmptyState(
@@ -277,10 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         : controller.startFasting,
                   )
                 else
-                  for (final s in recent) ...[
-                    SessionHistoryTile(session: s, showDate: true),
-                    const SizedBox(height: 10),
-                  ],
+                  _RecentList(sessions: recent),
               ],
             ),
           ),
@@ -290,195 +152,298 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Nested streak + colored highlight card modeled after the PulseUp Fitness
-/// "Training Streak / Today's Training" & "Nutrition Streak / Today's Nutrition"
-/// cards on the right screen of the reference image.
-class _HighlightFeatureCard extends StatelessWidget {
-  const _HighlightFeatureCard({
-    required this.streakLabel,
-    required this.streakValue,
-    required this.cardTitle,
-    required this.actionLabel,
-    required this.icon,
-    required this.accent,
-    required this.accentDark,
-    required this.onTap,
+/// Plan and this week's count, flat, below the dominant timer card.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.planName,
+    required this.average,
+    required this.onPlanTap,
+    required this.onWeekTap,
   });
 
-  final String streakLabel;
-  final String streakValue;
-  final String cardTitle;
-  final String actionLabel;
-  final IconData icon;
-  final Color accent;
-  final Color accentDark;
-  final VoidCallback onTap;
+  final String planName;
+  final Duration? average;
+  final VoidCallback onPlanTap;
+  final VoidCallback? onWeekTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        streakLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+    final theme = Theme.of(context);
+    Widget half(String label, String value, VoidCallback? onTap) => Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                streakValue,
-                                style: textTheme.titleSmall?.copyWith(
-                                  fontFamily: AppColors.fontDisplay,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 17,
-                            height: 17,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 11,
-                              color: AppColors.onPrimary,
-                            ),
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                // Flat accent inner card + action pill
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              cardTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleSmall?.copyWith(
-                                fontFamily: AppColors.fontDisplay,
-                                color: AppColors.onPrimary,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(icon, size: 18, color: AppColors.onPrimary),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                actionLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: accentDark,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_outward_rounded,
-                                size: 13,
-                                color: AppColors.onPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            half('Plan', planName, onPlanTap),
+            const VerticalDivider(width: 1, indent: 14, endIndent: 14),
+            half(
+              'Average this week',
+              average == null ? '—' : formatDuration(average!),
+              onWeekTap,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
+/// Mon–Sun: a green check for a day with a finished fast, a green ring for
+/// today's running one, a plain dot for no session.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard({
+    required this.now,
+    required this.weekStart,
+    required this.sessions,
+    required this.running,
+    required this.weekFasts,
+    required this.totalHours,
+    required this.onDetails,
+  });
 
-  final String text;
+  final DateTime now;
+  final DateTime weekStart;
+  final List<FastingSession> sessions;
+  final bool running;
+  final int weekFasts;
+  final double totalHours;
+  final VoidCallback? onDetails;
+
+  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: AppColors.textSecondary,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.2,
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Text(
+                      'This week',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                if (onDetails != null)
+                  TextButton(
+                    onPressed: onDetails,
+                    child: const Text('Details'),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 2, right: 8, bottom: 12),
+              child: Text(
+                '${weekFasts == 1 ? '1 fast' : '$weekFasts fasts'} · '
+                '${totalHours.toStringAsFixed(1)} h total',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Row(
+                children: [
+                  for (var i = 0; i < 7; i++) Expanded(child: _day(theme, i)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _day(ThemeData theme, int i) {
+    final day = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
+    final isToday = isSameDay(day, now);
+    final done = sessions.any((s) => isSameDay(s.startAt, day));
+    final runningToday = isToday && running;
+    final Widget mark;
+    if (done && !runningToday) {
+      mark = Container(
+        width: 26,
+        height: 26,
+        decoration: const BoxDecoration(
+          color: AppColors.primary,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.check_rounded,
+          size: 16,
+          color: AppColors.onPrimary,
+        ),
+      );
+    } else if (runningToday) {
+      mark = Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.primary, width: 2),
+        ),
+      );
+    } else {
+      mark = Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceSubtle,
+          shape: BoxShape.circle,
+          // Today without a session: a thin ring so it reads on its pill.
+          border: isToday ? Border.all(color: AppColors.borderHighlight) : null,
+        ),
+      );
+    }
+    return Semantics(
+      label: done
+          ? 'Fasted'
+          : runningToday
+          ? 'Fasting now'
+          : 'No fast',
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isToday ? AppColors.primarySoft : null,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          children: [
+            mark,
+            const SizedBox(height: 8),
+            Text(
+              _letters[i],
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                color: isToday
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The last few fasts as plain rows (History keeps the full tiles).
+class _RecentList extends StatelessWidget {
+  const _RecentList({required this.sessions});
+
+  final List<FastingSession> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < sessions.length; i++) ...[
+            if (i > 0) const Divider(indent: 18, endIndent: 18),
+            InkWell(
+              onTap: () => showSessionDetailSheet(context, sessions[i]),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            formatDate(sessions[i].startAt),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${formatTime(sessions[i].startAt)} → '
+                            '${formatTime(sessions[i].endAt ?? sessions[i].startAt)}'
+                            '${sessions[i].edited ? ' · edited' : ''}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatDuration(sessions[i].actualDuration),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontFamily: AppColors.fontDisplay,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -66,8 +66,8 @@ void main() {
     clock = clock.add(const Duration(hours: 5));
     controller = await launch();
     expect(controller.isFasting, isTrue);
-    expect(find.text('05:00:00'), findsOneWidget);
-    expect(find.text('11 h 0 m left'), findsOneWidget);
+    expect(find.text('05:00:00 elapsed'), findsOneWidget);
+    expect(find.text('11:00'), findsOneWidget);
 
     // 7-8. End fasting, confirm, see the summary.
     clock = clock.add(const Duration(minutes: 30));

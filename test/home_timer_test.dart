@@ -46,19 +46,20 @@ void main() {
       await tester.pump();
 
       expect(find.text('Fasting'), findsOneWidget);
-      expect(find.text('00:00:00'), findsOneWidget);
-      expect(find.text('16 h 0 m left'), findsOneWidget);
-      expect(find.text('Started'), findsOneWidget);
+      expect(find.text('00:00:00 elapsed'), findsOneWidget);
+      expect(find.text('16:00'), findsOneWidget);
+      // Real clock times at both ends of the timeline: 08:00 -> 00:00.
       expect(find.text('08:00'), findsOneWidget);
-      expect(find.text('Fri 00:00'), findsOneWidget);
+      expect(find.text('00:00'), findsOneWidget);
+      expect(find.text('eat at 00:00'), findsOneWidget);
       expect(find.text('Start Fasting'), findsNothing);
 
       // Jump the clock; the next tick must show the real elapsed time,
       // not "one more second".
       clock = clock.add(const Duration(hours: 4, minutes: 30));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('04:30:00'), findsOneWidget);
-      expect(find.text('11 h 30 m left'), findsOneWidget);
+      expect(find.text('04:30:00 elapsed'), findsOneWidget);
+      expect(find.text('11:30'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -74,7 +75,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('Target reached'), findsOneWidget);
-      expect(find.text('17:00:00'), findsOneWidget);
+      expect(find.text('17:00:00 elapsed'), findsOneWidget);
       expect(controller.isFasting, isTrue);
 
       await tester.pumpWidget(const SizedBox());
@@ -88,7 +89,7 @@ void main() {
 
       await tester.pumpWidget(FastiseApp(controller: controller));
 
-      expect(find.text('02:00:00'), findsOneWidget);
+      expect(find.text('02:00:00 elapsed'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
