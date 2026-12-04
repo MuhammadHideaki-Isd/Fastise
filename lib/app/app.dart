@@ -16,6 +16,7 @@ import '../features/widget/data/home_widget_sync.dart';
 import '../shared/widgets/confirmation_dialog.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
+import '../features/notifications/application/reminder_service.dart';
 
 class FastiseApp extends StatefulWidget {
   const FastiseApp({
@@ -24,6 +25,7 @@ class FastiseApp extends StatefulWidget {
     this.showLaunchFlow = false,
     this.splashDuration = const Duration(milliseconds: 1350),
     this.widgetSync,
+    this.reminders,
   });
 
   final FastingController controller;
@@ -34,6 +36,7 @@ class FastiseApp extends StatefulWidget {
   final bool showLaunchFlow;
   final Duration splashDuration;
   final HomeWidgetSync? widgetSync;
+  final ReminderService? reminders;
 
   @override
   State<FastiseApp> createState() => _FastiseAppState();
@@ -80,7 +83,7 @@ class _FastiseAppState extends State<FastiseApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return FastingScope(
+    final app = FastingScope(
       controller: widget.controller,
       child: MaterialApp(
         title: 'Fastise',
@@ -95,6 +98,10 @@ class _FastiseAppState extends State<FastiseApp> with WidgetsBindingObserver {
             : const AppShell(),
       ),
     );
+    final reminders = widget.reminders;
+    return reminders == null
+        ? app
+        : ReminderScope(service: reminders, child: app);
   }
 }
 

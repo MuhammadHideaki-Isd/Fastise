@@ -5,6 +5,8 @@ import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/fasty_mascot.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
+import '../../notifications/application/reminder_service.dart';
+import '../../notifications/presentation/notification_settings_screen.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../widget/data/home_widget_sync.dart';
 
@@ -13,6 +15,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reminders = ReminderScope.maybeOf(context);
     final controller = FastingScope.of(context);
     final plan = controller.selectedPlan;
     final theme = Theme.of(context);
@@ -208,65 +211,34 @@ class ProfileScreen extends StatelessWidget {
                 snapshot: WidgetSnapshot.fromController(controller),
               ),
               const SizedBox(height: 26),
-              const _SectionLabel('GUIDE'),
-              const SizedBox(height: 10),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
+              if (reminders != null) ...[
+                const _SectionLabel('NOTIFICATIONS'),
+                const SizedBox(height: 10),
+                _NavRow(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Reminders',
+                  subtitle: reminderSummary(reminders),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const OnboardingScreen(isReplay: true),
+                      builder: (_) => const NotificationSettingsScreen(),
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.28),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.menu_book_rounded,
-                            size: 19,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'App guide',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontFamily: AppColors.fontDisplay,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                'Review how Fastise works anytime.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
+                ),
+                if (!reminders.permissions.notifications) ...[
+                  const SizedBox(height: 10),
+                  NotificationsOffCard(service: reminders),
+                ],
+                const SizedBox(height: 26),
+              ],
+              const _SectionLabel('GUIDE'),
+              const SizedBox(height: 10),
+              _NavRow(
+                icon: Icons.menu_book_rounded,
+                title: 'App guide',
+                subtitle: 'Review how Fastise works anytime.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OnboardingScreen(isReplay: true),
                   ),
                 ),
               ),
@@ -504,6 +476,78 @@ class _WidgetPreviewCard extends StatelessWidget {
               label: const Text('Add widget to Home screen'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable row: icon tile, title, subtitle and a chevron.
+class _NavRow extends StatelessWidget {
+  const _NavRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Icon(icon, size: 19, color: AppColors.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
         ),
       ),
     );
