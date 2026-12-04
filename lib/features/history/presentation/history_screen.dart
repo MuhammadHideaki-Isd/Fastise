@@ -50,24 +50,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                   ),
                   if (sessions.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.32),
-                        ),
-                      ),
-                      child: Text(
-                        '${sessions.length} logged',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.primaryBright,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    Text(
+                      '${sessions.length} ${sessions.length == 1 ? 'session' : 'sessions'}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
                 ],

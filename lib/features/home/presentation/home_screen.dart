@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: _HighlightFeatureCard(
                         streakLabel: 'Weekly Rhythm',
-                        streakValue: '$activeDaysThisWeek active d',
+                        streakValue: '$activeDaysThisWeek of 7 days',
                         cardTitle: 'Weekly\nSummary',
                         actionLabel: 'Daily Stats',
                         icon: Icons.insights_rounded,
@@ -259,10 +259,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 const _SectionLabel('RECENT ACTIVITY'),
                 const SizedBox(height: 10),
                 if (recent.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.history_rounded,
                     title: 'No sessions yet',
-                    message: 'Completed fasts will appear here.',
+                    message: controller.isFasting
+                        ? 'When you end this fast, it is listed here with its '
+                              'start and end time.'
+                        : 'Start a fast when it begins and end it when you '
+                              'eat. Each finished fast is listed here.',
+                    actionLabel: controller.isFasting
+                        ? null
+                        : 'Start your first fast',
+                    onAction: controller.isFasting
+                        ? null
+                        : controller.startFasting,
                   )
                 else
                   for (final s in recent) ...[

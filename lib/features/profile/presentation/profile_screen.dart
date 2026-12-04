@@ -36,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Schedule preferences, privacy, and local device data.',
+                'Your plan, widget and data on this device.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -177,8 +177,8 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.spa_outlined,
                 title: 'Fastise',
                 body:
-                    'A simple companion to log your fasting schedule, track a '
-                    'running session, and review past sessions.',
+                    'Logs your fasting sessions, times the one running now, and '
+                    'keeps your history.',
               ),
               const SizedBox(height: 12),
               const _InfoCard(

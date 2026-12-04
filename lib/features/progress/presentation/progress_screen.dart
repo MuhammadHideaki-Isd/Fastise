@@ -46,7 +46,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Consistency and duration from your completed fasts.',
+                'Totals from your completed fasts.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
