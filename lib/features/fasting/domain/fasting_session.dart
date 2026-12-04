@@ -12,6 +12,7 @@ class FastingSession {
     this.endAt,
     this.actualDurationSeconds,
     this.status = SessionStatus.active,
+    this.edited = false,
   });
 
   final String id;
@@ -22,6 +23,10 @@ class FastingSession {
   final int plannedDurationMinutes;
   final int? actualDurationSeconds;
   final SessionStatus status;
+
+  /// True once the user changed the start or end time by hand. Shown in
+  /// History so the record stays honest about what was measured.
+  final bool edited;
 
   Duration get plannedDuration => Duration(minutes: plannedDurationMinutes);
 
@@ -67,6 +72,25 @@ class FastingSession {
       plannedDurationMinutes: plannedDurationMinutes,
       actualDurationSeconds: end.difference(startAt).inSeconds,
       status: SessionStatus.completed,
+      edited: edited,
+    );
+  }
+
+  /// Same session with corrected times, marked as edited. [end] is ignored
+  /// for an active session (it has no end yet).
+  FastingSession withTimes({required DateTime start, DateTime? end}) {
+    final done = status == SessionStatus.completed;
+    final newEnd = done ? (end ?? endAt) : null;
+    return FastingSession(
+      id: id,
+      planId: planId,
+      planNameSnapshot: planNameSnapshot,
+      startAt: start,
+      endAt: newEnd,
+      plannedDurationMinutes: plannedDurationMinutes,
+      actualDurationSeconds: newEnd?.difference(start).inSeconds,
+      status: status,
+      edited: true,
     );
   }
 
@@ -79,6 +103,7 @@ class FastingSession {
     'plannedDurationMinutes': plannedDurationMinutes,
     'actualDurationSeconds': actualDurationSeconds,
     'status': status.name,
+    'edited': edited,
   };
 
   /// Returns null if the data is missing or malformed (never throws).
@@ -113,6 +138,7 @@ class FastingSession {
         plannedDurationMinutes: planned,
         actualDurationSeconds: actual is int ? actual : null,
         status: status,
+        edited: json['edited'] == true,
       );
     } catch (_) {
       return null;

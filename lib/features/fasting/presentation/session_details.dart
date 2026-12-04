@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/utils/formatters.dart';
 import '../domain/fasting_session.dart';
+import 'edit_session_screen.dart';
 
 Future<void> showSessionDetailSheet(
   BuildContext context,
@@ -51,6 +52,23 @@ Future<void> showSessionDetailSheet(
             ),
             const SizedBox(height: 18),
             SessionDetails(session: session),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EditSessionScreen(session: session),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit times'),
+              ),
+            ),
           ],
         ),
       ),
@@ -119,6 +137,10 @@ class SessionDetails extends StatelessWidget {
         _Row('Ended', '${formatDate(end)} · ${formatTime(end)}'),
         const Divider(),
         _Row('Planned target', formatDuration(session.plannedDuration)),
+        if (session.edited) ...[
+          const Divider(),
+          const _Row('Times', 'Edited by hand'),
+        ],
       ],
     );
   }

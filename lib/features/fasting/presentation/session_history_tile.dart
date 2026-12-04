@@ -98,6 +98,13 @@ class SessionHistoryTile extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (session.edited)
+                            Text(
+                              'edited',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 4),

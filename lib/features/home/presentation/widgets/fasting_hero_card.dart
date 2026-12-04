@@ -1,3 +1,4 @@
+import '../../../fasting/presentation/edit_session_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -276,12 +277,30 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                 ),
               ),
               const SizedBox(height: 2),
-              TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: () => _cancel(controller),
-                child: const Text('Cancel session'),
+              // Wrap, not Row: on small phones with large text the two
+              // buttons stack instead of overflowing.
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const EditSessionScreen(),
+                      ),
+                    ),
+                    child: const Text('Edit start'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () => _cancel(controller),
+                    child: const Text('Cancel session'),
+                  ),
+                ],
               ),
             ],
           ],

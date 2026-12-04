@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/fasting_repository.dart';
 import '../domain/fasting_plan.dart';
 import '../domain/fasting_session.dart';
+import '../domain/session_edit.dart';
 
 /// App-wide fasting state: selected plan, the single active session,
 /// completed sessions, and first-launch onboarding state. With a [repository],
@@ -97,6 +98,53 @@ class FastingController extends ChangeNotifier {
     _hasSeenOnboarding = false;
     unawaited(_repo?.clearAll());
     notifyListeners();
+  }
+
+  /// Checks corrected times without saving: [sessionId] null means the
+  /// running session (no end). Used by the edit screen for live feedback and
+  /// by the edit methods themselves, so both apply the same rules.
+  SessionEditError? validateEdit({
+    String? sessionId,
+    required DateTime start,
+    DateTime? end,
+  }) => validateSessionTimes(
+    start: start,
+    end: sessionId == null ? null : end,
+    now: now(),
+    others: sessionId == null
+        ? _completed
+        : [
+            for (final s in _completed)
+              if (s.id != sessionId) s,
+            ?_active,
+          ],
+  );
+
+  /// Corrects when the running session started. Returns why it was refused,
+  /// or null on success. Its target end moves with it.
+  SessionEditError? editActiveStart(DateTime start) {
+    final active = _active;
+    if (active == null) return null;
+    final error = validateEdit(start: start);
+    if (error != null) return error;
+    _active = active.withTimes(start: start);
+    unawaited(_repo?.saveActive(_active));
+    notifyListeners();
+    return null;
+  }
+
+  /// Corrects a completed session's start and end. Stats are derived from
+  /// [sessions], so they update with the same notification.
+  SessionEditError? editSession(String id, DateTime start, DateTime end) {
+    final index = _completed.indexWhere((s) => s.id == id);
+    if (index < 0) return null;
+    final error = validateEdit(sessionId: id, start: start, end: end);
+    if (error != null) return error;
+    _completed[index] = _completed[index].withTimes(start: start, end: end);
+    _completed.sort((a, b) => b.startAt.compareTo(a.startAt));
+    unawaited(_repo?.saveCompleted(_completed));
+    notifyListeners();
+    return null;
   }
 
   /// Discards the active session without saving it to history.
