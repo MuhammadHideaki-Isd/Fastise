@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../autostart/application/auto_start_service.dart';
 import '../../fasting/application/fasting_controller.dart';
 import '../domain/reminders.dart';
 
@@ -27,7 +28,8 @@ abstract interface class ReminderPlatform {
   Future<void> requestExactAlarms();
   Future<void> openNotificationSettings();
 
-  /// Cancels every Fastise reminder, then schedules [reminders].
+  /// Makes [reminders] the pending set: pending Fastise notifications that
+  /// are not in it are cancelled; ones already shown are left alone.
   Future<void> replace(List<Reminder> reminders, {required bool exact});
 }
 
@@ -45,6 +47,7 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   final SharedPreferences _prefs;
   final ReminderPlatform _platform;
   FastingController? _controller;
+  AutoStartService? _autoStart;
   ReminderSettings _settings;
   ReminderPermissions _permissions = const ReminderPermissions(
     notifications: true,
@@ -64,12 +67,18 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Starts following [controller]. Call once at app start.
-  Future<void> attach(FastingController controller) async {
+  /// Starts following [controller] (and [autoStart], whose upcoming slots
+  /// are announced ahead). Call once at app start.
+  Future<void> attach(
+    FastingController controller, {
+    AutoStartService? autoStart,
+  }) async {
     _controller = controller;
+    _autoStart = autoStart;
     await _guard(_platform.init);
     await refreshPermissions();
     controller.addListener(_onFastingChanged);
+    autoStart?.addListener(_onFastingChanged);
     WidgetsBinding.instance.addObserver(this);
     await _sync();
   }
@@ -77,6 +86,7 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _controller?.removeListener(_onFastingChanged);
+    _autoStart?.removeListener(_onFastingChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -136,12 +146,20 @@ class ReminderService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _sync() async {
     final c = _controller;
     if (c == null) return;
-    final reminders = plannedReminders(
-      active: c.activeSession,
-      lastCompleted: c.sessions.isEmpty ? null : c.sessions.first,
-      settings: _settings,
-      now: c.now(),
-    );
+    final reminders = [
+      ...plannedReminders(
+        active: c.activeSession,
+        lastCompleted: c.sessions.isEmpty ? null : c.sessions.first,
+        settings: _settings,
+        now: c.now(),
+      ),
+      ...autoStartReminders(
+        slots: _autoStart?.upcoming() ?? const [],
+        fastingHours: c.selectedPlan.fastingHours,
+        planName: c.selectedPlan.name,
+        settings: _settings,
+      ),
+    ];
     final key = '${_permissions.exact}|$reminders';
     if (key == _lastScheduled) return;
     _lastScheduled = key;

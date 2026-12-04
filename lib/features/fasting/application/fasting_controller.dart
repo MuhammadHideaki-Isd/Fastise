@@ -59,10 +59,11 @@ class FastingController extends ChangeNotifier {
   }
 
   /// Starts a session with the selected plan. No-op (returns null) when one
-  /// is already active, so double taps cannot create two sessions.
-  FastingSession? startFasting() {
+  /// is already active, so double taps cannot create two sessions. [at] is
+  /// the start time for a scheduled auto-start (defaults to now).
+  FastingSession? startFasting({DateTime? at}) {
     if (_active != null) return null;
-    final start = now();
+    final start = at ?? now();
     final plan = _selectedPlan;
     _active = FastingSession(
       id: start.microsecondsSinceEpoch.toString(),

@@ -113,6 +113,20 @@ abstract final class AppTheme {
           error: AppColors.error,
           onError: AppColors.onError,
           outline: AppColors.border,
+          secondaryContainer: AppColors.primarySoft,
+          onSecondaryContainer: AppColors.textPrimary,
+          // Pin every seed-derived tone so pickers and chips stay on palette.
+          primaryContainer: AppColors.primarySoft,
+          onPrimaryContainer: AppColors.textPrimary,
+          tertiary: AppColors.primaryDark,
+          onTertiary: AppColors.onPrimary,
+          surfaceContainerLowest: AppColors.surfaceElevated,
+          surfaceContainerLow: AppColors.surface,
+          surfaceContainer: AppColors.surface,
+          surfaceContainerHigh: AppColors.surfaceSubtle,
+          surfaceContainerHighest: AppColors.surfaceSubtle,
+          onSurfaceVariant: AppColors.textSecondary,
+          outlineVariant: AppColors.border,
         );
 
     return ThemeData(
@@ -258,6 +272,24 @@ abstract final class AppTheme {
           ),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primarySoft,
+        disabledColor: AppColors.surfaceSubtle,
+        checkmarkColor: AppColors.primary,
+        labelStyle: const TextStyle(
+          fontFamily: AppColors.fontBody,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textPrimary,
+        ),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.border,
           ),
         ),
       ),

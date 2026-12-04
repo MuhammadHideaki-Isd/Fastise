@@ -16,6 +16,7 @@ import '../features/widget/data/home_widget_sync.dart';
 import '../shared/widgets/confirmation_dialog.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
+import '../features/autostart/application/auto_start_service.dart';
 import '../features/notifications/application/reminder_service.dart';
 
 class FastiseApp extends StatefulWidget {
@@ -26,6 +27,7 @@ class FastiseApp extends StatefulWidget {
     this.splashDuration = const Duration(milliseconds: 1350),
     this.widgetSync,
     this.reminders,
+    this.autoStart,
   });
 
   final FastingController controller;
@@ -37,6 +39,7 @@ class FastiseApp extends StatefulWidget {
   final Duration splashDuration;
   final HomeWidgetSync? widgetSync;
   final ReminderService? reminders;
+  final AutoStartService? autoStart;
 
   @override
   State<FastiseApp> createState() => _FastiseAppState();
@@ -98,10 +101,16 @@ class _FastiseAppState extends State<FastiseApp> with WidgetsBindingObserver {
             : const AppShell(),
       ),
     );
+    Widget scoped = app;
     final reminders = widget.reminders;
-    return reminders == null
-        ? app
-        : ReminderScope(service: reminders, child: app);
+    if (reminders != null) {
+      scoped = ReminderScope(service: reminders, child: scoped);
+    }
+    final autoStart = widget.autoStart;
+    if (autoStart != null) {
+      scoped = AutoStartScope(service: autoStart, child: scoped);
+    }
+    return scoped;
   }
 }
 

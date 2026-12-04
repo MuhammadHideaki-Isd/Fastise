@@ -54,19 +54,41 @@ class ReminderSettings {
   }
 }
 
-enum ReminderKind { fastEndingSoon, targetReached, eatingWindowClosing }
+enum ReminderKind {
+  fastEndingSoon,
+  targetReached,
+  eatingWindowClosing,
+  autoStarted,
+}
 
-/// One notification to show at [at]. Ids are fixed per kind, so scheduling
+/// One notification to show at [at]. Ids are stable (fixed per kind for the
+/// running fast, derived from the slot time for auto-starts), so scheduling
 /// again replaces the previous one instead of stacking duplicates.
 class Reminder {
-  const Reminder(this.kind, this.at, this.title, this.body);
+  const Reminder(
+    this.kind,
+    this.at,
+    this.title,
+    this.body, {
+    this._id,
+    this.autoStartSlot,
+  });
 
   final ReminderKind kind;
   final DateTime at;
   final String title;
   final String body;
+  final int? _id;
 
-  int get id => 100 + kind.index;
+  /// Set on the "fast started" notification: its Cancel action cancels this
+  /// slot.
+  final DateTime? autoStartSlot;
+
+  int get id => _id ?? 100 + kind.index;
+
+  /// True for every id Fastise schedules, so stale ones can be cleared.
+  static bool isFastiseId(int id) =>
+      (id >= 100 && id < 100 + ReminderKind.values.length) || id >= _slotIdBase;
 
   @override
   String toString() => '$kind@${at.toIso8601String()}';
@@ -132,6 +154,67 @@ List<Reminder> plannedReminders({
           warnAt,
           'Eating window closes in ${settings.leadMinutes} min',
           'It closes at ${formatTime(closes)}.',
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+const _slotIdBase = 100000000;
+
+/// Stable id for notification [k] (0 start, 1 ending soon, 2 target) of an
+/// auto-start slot: the same slot always maps to the same ids, also in the
+/// background isolate that handles Cancel. Fits in a 32-bit int until ~2400.
+int slotNotificationId(DateTime slot, int k) {
+  final minutes = slot.toUtc().difference(DateTime.utc(2020)).inMinutes;
+  return _slotIdBase + minutes * 4 + k;
+}
+
+/// Notifications for upcoming auto-start [slots] with [plan] hours: always a
+/// "fast started" notice (it carries the Cancel action), plus the usual
+/// ending-soon and target reminders when switched on.
+List<Reminder> autoStartReminders({
+  required List<DateTime> slots,
+  required int fastingHours,
+  required String planName,
+  required ReminderSettings settings,
+}) {
+  final lead = Duration(minutes: settings.leadMinutes);
+  final out = <Reminder>[];
+  for (final slot in slots) {
+    final target = slot.add(Duration(hours: fastingHours));
+    out.add(
+      Reminder(
+        ReminderKind.autoStarted,
+        slot,
+        'Fast started at ${formatTime(slot)}',
+        'Your scheduled $planName fast is running. Not fasting today? Tap '
+            'Cancel and it won’t be saved.',
+        id: slotNotificationId(slot, 0),
+        autoStartSlot: slot,
+      ),
+    );
+    if (settings.fastEndingSoon) {
+      out.add(
+        Reminder(
+          ReminderKind.fastEndingSoon,
+          target.subtract(lead),
+          'Fast ends in ${settings.leadMinutes} min',
+          'Your $planName fast reaches its target at ${formatTime(target)}.',
+          id: slotNotificationId(slot, 1),
+        ),
+      );
+    }
+    if (settings.targetReached) {
+      out.add(
+        Reminder(
+          ReminderKind.targetReached,
+          target,
+          'Fasting target reached',
+          '$fastingHours h done. End the fast in Fastise when you start '
+              'eating.',
+          id: slotNotificationId(slot, 2),
         ),
       );
     }

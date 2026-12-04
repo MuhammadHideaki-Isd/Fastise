@@ -5,6 +5,8 @@ import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/fasty_mascot.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
+import '../../autostart/application/auto_start_service.dart';
+import '../../autostart/presentation/auto_start_screen.dart';
 import '../../notifications/application/reminder_service.dart';
 import '../../notifications/presentation/notification_settings_screen.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
@@ -16,6 +18,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reminders = ReminderScope.maybeOf(context);
+    final autoStart = AutoStartScope.maybeOf(context);
     final controller = FastingScope.of(context);
     final plan = controller.selectedPlan;
     final theme = Theme.of(context);
@@ -224,6 +227,19 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (autoStart != null) ...[
+                  const SizedBox(height: 10),
+                  _NavRow(
+                    icon: Icons.event_repeat_rounded,
+                    title: 'Auto-start',
+                    subtitle: autoStartSummary(autoStart.schedule),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AutoStartScreen(),
+                      ),
+                    ),
+                  ),
+                ],
                 if (!reminders.permissions.notifications) ...[
                   const SizedBox(height: 10),
                   NotificationsOffCard(service: reminders),
