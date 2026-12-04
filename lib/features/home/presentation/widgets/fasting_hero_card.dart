@@ -113,7 +113,9 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
 
     const onCard = AppColors.onPrimary;
     final label = theme.textTheme.bodyMedium?.copyWith(color: onCard);
-    final value = theme.textTheme.titleMedium?.copyWith(
+    // Right-hand column of the card: one size up so it reads at a glance.
+    final sideLabel = theme.textTheme.bodyLarge?.copyWith(color: onCard);
+    final value = theme.textTheme.titleLarge?.copyWith(
       fontFamily: AppColors.fontDisplay,
       fontWeight: FontWeight.w700,
       color: onCard,
@@ -196,7 +198,7 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(sideTop, style: label),
+                        Text(sideTop, style: sideLabel),
                         if (session != null) ...[
                           const SizedBox(height: 2),
                           Text(formatTime(start), style: value),
@@ -207,25 +209,31 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                             // The one icon on the card: ochre marks the
                             // eating window (bone on ochre is 4.6:1).
                             Container(
-                              width: 26,
-                              height: 26,
+                              width: 30,
+                              height: 30,
                               decoration: const BoxDecoration(
                                 color: AppColors.accentWarm,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
                                 Icons.restaurant_rounded,
-                                size: 15,
+                                size: 17,
                                 color: AppColors.onAccentWarm,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Flexible(
-                              child: Text(
-                                reached
-                                    ? 'eat any time'
-                                    : 'eat at ${formatTime(target)}',
-                                style: value,
+                              // Shrinks rather than wraps on narrow phones.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  reached
+                                      ? 'eat any time'
+                                      : 'eat at ${formatTime(target)}',
+                                  maxLines: 1,
+                                  style: value,
+                                ),
                               ),
                             ),
                           ],
@@ -233,7 +241,7 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                         const SizedBox(height: 12),
                         Text(
                           caption,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: theme.textTheme.bodyMedium?.copyWith(
                             color: onCard,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
