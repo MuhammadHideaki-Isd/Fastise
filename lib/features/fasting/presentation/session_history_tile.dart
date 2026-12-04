@@ -29,7 +29,6 @@ class SessionHistoryTile extends StatelessWidget {
         ? 0.0
         : (actual.inSeconds / plannedSeconds).clamp(0.0, 1.0);
     final accent = AppColors.primary;
-    const accentSoft = AppColors.primarySoft;
 
     final range = '${formatTime(start)} – ${formatTime(end)}';
     final subtitle = [if (showDate) formatDate(start), range].join(' · ');
@@ -50,17 +49,6 @@ class SessionHistoryTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: accentSoft,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: accent.withValues(alpha: 0.30)),
-                  ),
-                  child: Icon(Icons.task_alt_rounded, size: 20, color: accent),
-                ),
-                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

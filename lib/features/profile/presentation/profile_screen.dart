@@ -77,24 +77,6 @@ class ProfileScreen extends StatelessWidget {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(13),
-                                  border: Border.all(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.32,
-                                    ),
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.schedule_rounded,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,8 +324,6 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = AppColors.primary;
-    final accentSoft = AppColors.primarySoft;
 
     return Card(
       child: Padding(
@@ -351,17 +331,6 @@ class _InfoCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: accentSoft,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: accent.withValues(alpha: 0.28)),
-              ),
-              child: Icon(icon, size: 19, color: accent),
-            ),
-            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -539,19 +508,6 @@ class _NavRow extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.28),
-                  ),
-                ),
-                child: Icon(icon, size: 19, color: AppColors.primary),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

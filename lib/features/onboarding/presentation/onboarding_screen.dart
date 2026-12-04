@@ -648,8 +648,6 @@ class _GuideTipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = AppColors.primary;
-    final accentSoft = AppColors.primarySoft;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -661,17 +659,6 @@ class _GuideTipRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: accentSoft,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: accent.withValues(alpha: 0.30)),
-            ),
-            child: Icon(icon, size: 18, color: accent),
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

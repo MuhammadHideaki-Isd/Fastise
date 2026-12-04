@@ -26,10 +26,6 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = useWarmAccent ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = useWarmAccent
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -42,19 +38,7 @@ class StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (icon != null) ...[
-              Container(
-                width: compact ? 30 : 34,
-                height: compact ? 30 : 34,
-                decoration: BoxDecoration(
-                  color: accentSoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent.withValues(alpha: 0.32)),
-                ),
-                child: Icon(icon, size: compact ? 15 : 17, color: accent),
-              ),
-              SizedBox(height: compact ? 10 : 12),
-            ],
+            // Plain text card: no icon tile (icons are reserved for actions).
             if (compact)
               FittedBox(
                 fit: BoxFit.scaleDown,
