@@ -6,6 +6,8 @@ import '../../../shared/widgets/fasty_mascot.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
 import '../../autostart/application/auto_start_service.dart';
+import '../../insights/application/insights_service.dart';
+import '../../insights/presentation/weight_screen.dart';
 import '../../autostart/presentation/auto_start_screen.dart';
 import '../../notifications/application/reminder_service.dart';
 import '../../ramadan/application/ramadan_service.dart';
@@ -23,6 +25,7 @@ class ProfileScreen extends StatelessWidget {
     final autoStart = AutoStartScope.maybeOf(context);
     final ramadan = RamadanScope.maybeOf(context);
     final controller = FastingScope.of(context);
+    final insights = InsightsScope.maybeOf(context);
     final plan = controller.selectedPlan;
     final theme = Theme.of(context);
 
@@ -244,6 +247,70 @@ class ProfileScreen extends StatelessWidget {
                 ],
                 const SizedBox(height: 26),
               ],
+              if (insights != null) ...[
+                const _SectionLabel('WEIGHT (OPTIONAL)'),
+                const SizedBox(height: 10),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 4,
+                    ),
+                    value: insights.weightEnabled,
+                    onChanged: (on) async {
+                      if (!on) {
+                        await insights.setWeightEnabled(false);
+                        return;
+                      }
+                      final ok = await showConfirmationDialog(
+                        context,
+                        title: 'Before you track weight',
+                        message:
+                            'Fastise is a tracking tool, not medical advice. '
+                            'It does not give diet or weight advice. If you '
+                            'have a medical condition, are pregnant or '
+                            'breastfeeding, have a history of eating '
+                            'disorders, or are still growing, talk to a '
+                            'qualified healthcare professional first.',
+                        confirmLabel: 'Turn on',
+                        cancelLabel: 'Not now',
+                      );
+                      if (ok) await insights.setWeightEnabled(true);
+                    },
+                    title: Text(
+                      'Track weight',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Off by default. Shown on its own, never linked to '
+                      'fasting.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                if (insights.weightEnabled) ...[
+                  const SizedBox(height: 10),
+                  _NavRow(
+                    icon: Icons.monitor_weight_outlined,
+                    title: 'Weight',
+                    subtitle: insights.latest == null
+                        ? 'No entries yet'
+                        : 'Latest ${insights.latest!.kg.toStringAsFixed(1)} kg',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const WeightScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 26),
+              ],
               const _SectionLabel('GUIDE'),
               const SizedBox(height: 10),
               _NavRow(
@@ -271,7 +338,10 @@ class ProfileScreen extends StatelessWidget {
                     confirmLabel: 'Reset',
                     isDestructive: true,
                   );
-                  if (ok) controller.resetData();
+                  if (ok) {
+                    controller.resetData();
+                    await insights?.clearAll();
+                  }
                 },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.error,

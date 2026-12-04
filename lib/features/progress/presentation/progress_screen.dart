@@ -1,3 +1,4 @@
+import '../../insights/presentation/month_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -157,6 +158,38 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 const SizedBox(height: 10),
                 _BarChart(totals: totals, today: now, showLabels: _days <= 7),
               ],
+              const SizedBox(height: 16),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 6,
+                  ),
+                  title: Text(
+                    'Month by month',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontFamily: AppColors.fontDisplay,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Calendar, totals and the days you plan to fast',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const MonthScreen(),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
