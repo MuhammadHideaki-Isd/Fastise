@@ -6,10 +6,22 @@ class FastingPlan {
     required this.eatingHours,
   });
 
+  factory FastingPlan.custom(int fastingHours) {
+    final clamped = fastingHours.clamp(12, 23);
+    return FastingPlan(
+      id: 'custom-$clamped',
+      name: '$clamped:${24 - clamped}',
+      fastingHours: clamped,
+      eatingHours: 24 - clamped,
+    );
+  }
+
   final String id;
   final String name;
   final int fastingHours;
   final int eatingHours;
+
+  bool get isCustom => id.startsWith('custom-');
 
   Duration get fastingDuration => Duration(hours: fastingHours);
 
@@ -29,8 +41,15 @@ class FastingPlan {
 
   /// Returns null for unknown ids (e.g. malformed stored data).
   static FastingPlan? byId(String? id) {
+    if (id == null) return null;
     for (final plan in presets) {
       if (plan.id == id) return plan;
+    }
+    if (id.startsWith('custom-')) {
+      final hours = int.tryParse(id.substring('custom-'.length));
+      if (hours != null && hours >= 12 && hours <= 23) {
+        return FastingPlan.custom(hours);
+      }
     }
     return null;
   }

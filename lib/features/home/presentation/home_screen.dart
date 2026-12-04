@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/ambient_canvas.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/fastise_logo_mark.dart';
 import '../../../shared/widgets/stat_card.dart';
+import '../../fasting/application/fasting_controller.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_stats.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
 import '../../fasting/presentation/session_history_tile.dart';
 import 'widgets/fasting_hero_card.dart';
+import 'widgets/water_tracker_card.dart';
 import 'widgets/week_strip_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -69,205 +72,226 @@ class _HomeScreenState extends State<HomeScreen> {
     ).where((d) => d.total > Duration.zero).length;
     final dateText = formatDate(now, full: true);
 
-    return SafeArea(
-      bottom: false,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Header modeled after Screen 1 (Avatar + Greeting + Circular Action)
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceElevated,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.42),
-                          width: 1.4,
+    return AmbientBackdrop(
+      child: SafeArea(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.surfaceTint(
+                                AppColors.primary,
+                                0.22,
+                                AppColors.surfaceElevated,
+                              ),
+                              AppColors.surface,
+                            ],
+                          ),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.45),
+                            width: 1.3,
+                          ),
+                        ),
+                        child: const Center(
+                          child: FastiseLogoMark(
+                            size: 24,
+                            showBadgeContainer: false,
+                          ),
                         ),
                       ),
-                      child: const Center(
-                        child: FastiseLogoMark(
-                          size: 24,
-                          showBadgeContainer: false,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              dateText,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              HomeScreen._greeting(now.hour),
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontFamily: AppColors.fontDisplay,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            dateText,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      const SizedBox(width: 10),
+                      IconButton(
+                        tooltip: 'Open profile',
+                        onPressed: widget.onProfileTap,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          backgroundColor: AppColors.surfaceElevated,
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(
+                            color: AppColors.borderHighlight,
                           ),
-                          const SizedBox(height: 1),
-                          Text(
-                            HomeScreen._greeting(now.hour),
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontFamily: AppColors.fontDisplay,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
-                            ),
+                        ),
+                        icon: Badge(
+                          isLabelVisible: controller.isFasting,
+                          backgroundColor: AppColors.primary,
+                          smallSize: 7,
+                          child: const Icon(
+                            Icons.person_outline_rounded,
+                            size: 21,
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton(
-                      tooltip: 'Open profile',
-                      onPressed: widget.onProfileTap,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        backgroundColor: AppColors.surfaceElevated,
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderHighlight),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  WeekStripCard(
+                    now: now,
+                    sessions: controller.sessions,
+                    activeSession: controller.activeSession,
+                    targetHours: plan.fastingHours,
+                  ),
+                  const SizedBox(height: 12),
+                  const FastingHeroCard(),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _HighlightFeatureCard(
+                          streakLabel: 'Active Plan',
+                          streakValue: plan.name,
+                          cardTitle: "Today's\nPlan",
+                          actionLabel: 'Edit Plan',
+                          icon: Icons.schedule_rounded,
+                          accent: AppColors.primary,
+                          accentDark: AppColors.primaryDark,
+                          onTap: _openPlanSelection,
+                        ),
                       ),
-                      icon: Badge(
-                        isLabelVisible: controller.isFasting,
-                        backgroundColor: AppColors.primary,
-                        smallSize: 7,
-                        child: const Icon(Icons.person_outline_rounded, size: 21),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _HighlightFeatureCard(
+                          streakLabel: 'Weekly Rhythm',
+                          streakValue: '$activeDaysThisWeek active d',
+                          cardTitle: 'Weekly\nSummary',
+                          actionLabel: 'Daily Stats',
+                          icon: Icons.insights_rounded,
+                          accent: AppColors.accentWarm,
+                          accentDark: const Color(0xFFB89260),
+                          onTap: widget.onProgressTap ?? widget.onProfileTap,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                // Borderless top Week Calendar Strip (modeled after Screen 2 top)
-                WeekStripCard(
-                  now: now,
-                  sessions: controller.sessions,
-                  activeSession: controller.activeSession,
-                  targetHours: plan.fastingHours,
-                ),
-                const SizedBox(height: 14),
-                // Centerpiece Ring + 3 Equalizer Metric Bars + Pill CTA (Screen 2)
-                const FastingHeroCard(),
-                const SizedBox(height: 16),
-                // Dual Split Highlight Cards (modeled after Screen 3 right)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _HighlightFeatureCard(
-                        streakLabel: 'Active Plan',
-                        streakValue: plan.name,
-                        cardTitle: "Today's\nPlan",
-                        actionLabel: 'Edit Plan',
-                        icon: Icons.schedule_rounded,
-                        accent: AppColors.primary,
-                        accentDark: AppColors.primaryDark,
-                        onTap: _openPlanSelection,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _HighlightFeatureCard(
-                        streakLabel: 'Weekly Rhythm',
-                        streakValue: '$activeDaysThisWeek active d',
-                        cardTitle: 'Weekly\nSummary',
-                        actionLabel: 'Daily Stats',
-                        icon: Icons.insights_rounded,
-                        accent: AppColors.accentWarm,
-                        accentDark: const Color(0xFFB89260),
-                        onTap: widget.onProgressTap ?? widget.onProfileTap,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const _SectionLabel('THIS WEEK'),
-                const SizedBox(height: 10),
-                // 3-Column Bento Stat Triad (modeled after Screen 1 left)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-                    final threeCol =
-                        constraints.maxWidth >= 300 && textScale <= 1.3;
-                    final sessionsCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.local_fire_department_outlined,
-                      value: '${weekStats.count}',
-                      label: 'Sessions',
-                      sublabel: 'this week',
-                    );
-                    final avgCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.timelapse_rounded,
-                      value: weekStats.average == null
-                          ? '—'
-                          : formatDuration(weekStats.average!),
-                      label: 'Avg. duration',
-                      sublabel: 'per fast',
-                      useWarmAccent: true,
-                    );
-                    final totalCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.schedule_rounded,
-                      value:
-                          '${(weekStats.total.inMinutes / 60).toStringAsFixed(1)} h',
-                      label: 'Total',
-                      sublabel: 'logged',
-                    );
-
-                    if (threeCol) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: sessionsCard),
-                          const SizedBox(width: 10),
-                          Expanded(child: avgCard),
-                          const SizedBox(width: 10),
-                          Expanded(child: totalCard),
-                        ],
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  WaterTrackerCard(
+                    waterMl: controller.todayWaterMl,
+                    goalMl: FastingController.dailyWaterGoalMl,
+                    onAdd: controller.addWater,
+                  ),
+                  const SizedBox(height: 20),
+                  const _SectionLabel('THIS WEEK'),
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textScale = MediaQuery.textScalerOf(
+                        context,
+                      ).scale(1.0);
+                      final threeCol =
+                          constraints.maxWidth >= 300 && textScale <= 1.3;
+                      final sessionsCard = StatCard(
+                        compact: threeCol,
+                        icon: Icons.local_fire_department_outlined,
+                        value: '${weekStats.count}',
+                        label: 'Sessions',
+                        sublabel: 'this week',
                       );
-                    }
-                    return Column(
-                      children: [
-                        Row(
+                      final avgCard = StatCard(
+                        compact: threeCol,
+                        icon: Icons.timelapse_rounded,
+                        value: weekStats.average == null
+                            ? '—'
+                            : formatDuration(weekStats.average!),
+                        label: 'Avg. duration',
+                        sublabel: 'per fast',
+                        useWarmAccent: true,
+                      );
+                      final totalCard = StatCard(
+                        compact: threeCol,
+                        icon: Icons.schedule_rounded,
+                        value:
+                            '${(weekStats.total.inMinutes / 60).toStringAsFixed(1)} h',
+                        label: 'Total',
+                        sublabel: 'logged',
+                      );
+
+                      if (threeCol) {
+                        return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(child: sessionsCard),
                             const SizedBox(width: 10),
                             Expanded(child: avgCard),
+                            const SizedBox(width: 10),
+                            Expanded(child: totalCard),
                           ],
-                        ),
-                        const SizedBox(height: 10),
-                        totalCard,
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                const _SectionLabel('RECENT ACTIVITY'),
-                const SizedBox(height: 10),
-                if (recent.isEmpty)
-                  const EmptyState(
-                    icon: Icons.history_rounded,
-                    title: 'No sessions yet',
-                    message: 'Completed fasts will appear here.',
-                  )
-                else
-                  for (final s in recent) ...[
-                    SessionHistoryTile(session: s, showDate: true),
-                    const SizedBox(height: 10),
-                  ],
-              ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: sessionsCard),
+                              const SizedBox(width: 10),
+                              Expanded(child: avgCard),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          totalCard,
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  const _SectionLabel('RECENT ACTIVITY'),
+                  const SizedBox(height: 10),
+                  if (recent.isEmpty)
+                    const EmptyState(
+                      icon: Icons.history_rounded,
+                      title: 'No sessions yet',
+                      message: 'Completed fasts will appear here.',
+                    )
+                  else
+                    for (final s in recent) ...[
+                      SessionHistoryTile(session: s, showDate: true),
+                      const SizedBox(height: 10),
+                    ],
+                ],
+              ),
             ),
           ),
         ),
@@ -276,9 +300,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Nested streak + colored highlight card modeled after the PulseUp Fitness
-/// "Training Streak / Today's Training" & "Nutrition Streak / Today's Nutrition"
-/// cards on the right screen of the reference image.
+/// Nested streak + colored highlight card enhanced with subtle geometric
+/// concentric watermark arcs and a top-lit beveled obsidian outer frame.
 class _HighlightFeatureCard extends StatelessWidget {
   const _HighlightFeatureCard({
     required this.streakLabel,
@@ -304,16 +327,12 @@ class _HighlightFeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
+    return BeveledCard(
+      accent: accent,
+      accentStrength: 0.10,
+      radius: 23,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -371,84 +390,90 @@ class _HighlightFeatureCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Colored inner card with soft gradient + bottom frosted action pill
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [accent, accentDark],
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: CustomPaint(
+                    foregroundPainter: const _CardWatermarkPainter(),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [accent, accentDark],
+                        ),
+                      ),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              cardTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleSmall?.copyWith(
-                                fontFamily: AppColors.fontDisplay,
-                                color: AppColors.onPrimary,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  cardTitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleSmall?.copyWith(
+                                    fontFamily: AppColors.fontDisplay,
+                                    color: AppColors.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.2,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                icon,
+                                size: 18,
+                                color: AppColors.onPrimary.withValues(
+                                  alpha: 0.80,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            icon,
-                            size: 18,
-                            color: AppColors.onPrimary.withValues(alpha: 0.78),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    actionLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: AppColors.onPrimary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFF2F5F3),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.arrow_outward_rounded,
+                                    size: 13,
+                                    color: AppColors.onPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.24),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                actionLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: AppColors.onPrimary,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF2F5F3),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_outward_rounded,
-                                size: 13,
-                                color: AppColors.onPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -458,6 +483,24 @@ class _HighlightFeatureCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CardWatermarkPainter extends CustomPainter {
+  const _CardWatermarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.92, size.height * 0.12);
+    final ringPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.13)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawCircle(center, size.width * 0.28, ringPaint);
+    canvas.drawCircle(center, size.width * 0.44, ringPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _SectionLabel extends StatelessWidget {

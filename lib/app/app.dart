@@ -139,6 +139,7 @@ class _LaunchCoordinatorState extends State<_LaunchCoordinator> {
 
   @override
   Widget build(BuildContext context) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final Widget screen;
     if (_showingSplash) {
       screen = const SplashScreen(key: ValueKey('splash'));
@@ -154,7 +155,9 @@ class _LaunchCoordinatorState extends State<_LaunchCoordinator> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyle,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 320),
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,
         child: screen,
@@ -178,6 +181,7 @@ class _AppShellState extends State<AppShell> {
   static const _profileIndex = 3;
 
   Future<void> _onQuickActionTap(FastingController controller) async {
+    unawaited(HapticFeedback.mediumImpact());
     if (_selectedIndex != _homeIndex) {
       setState(() => _selectedIndex = _homeIndex);
     }
@@ -211,7 +215,7 @@ class _AppShellState extends State<AppShell> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final showCompactCenter = screenWidth < 340 && textScale > 1.3;
-    final centerSize = showCompactCenter ? 44.0 : 50.0;
+    final centerSize = showCompactCenter ? 44.0 : 52.0;
     final ringAccent = reached ? AppColors.accentWarm : AppColors.primary;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -233,34 +237,26 @@ class _AppShellState extends State<AppShell> {
         ),
         bottomNavigationBar: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 82,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              clipBehavior: Clip.none,
-              children: [
-                // Sleek dark curved bottom bar matching the reference dock
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF171A18),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
+          child: RepaintBoundary(
+            child: SizedBox(
+              height: 84,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                clipBehavior: Clip.none,
+                children: [
+                  // Sculpted bezier-cradle dock curving smoothly up around the center ring
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _SculptedDockPainter(
+                        cradleRadius: (centerSize + 14) / 2,
+                        topInset: 20,
                       ),
-                      border: const Border(
-                        top: BorderSide(color: AppColors.border),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 20,
-                          offset: const Offset(0, -6),
-                        ),
-                      ],
                     ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
                     child: Align(
                       heightFactor: 1,
                       alignment: Alignment.bottomCenter,
@@ -269,7 +265,10 @@ class _AppShellState extends State<AppShell> {
                         child: NavigationBar(
                           selectedIndex: _selectedIndex,
                           onDestinationSelected: (index) {
-                            setState(() => _selectedIndex = index);
+                            if (index != _selectedIndex) {
+                              unawaited(HapticFeedback.selectionClick());
+                              setState(() => _selectedIndex = index);
+                            }
                           },
                           destinations: [
                             NavigationDestination(
@@ -303,42 +302,38 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                   ),
-                ),
-                // Signature raised circular ring button in the center
-                Positioned(
-                  top: 0,
-                  child: Tooltip(
-                    message: isFasting
-                        ? 'Quick end fasting'
-                        : 'Quick start fasting',
-                    child: Material(
-                      color: Colors.transparent,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => _onQuickActionTap(controller),
-                        child: Container(
-                          width: centerSize + 8,
-                          height: centerSize + 8,
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: AppColors.background,
-                            shape: BoxShape.circle,
-                          ),
+                  // Luminous raised chronograph ring button in the sculpted cradle
+                  Positioned(
+                    top: 1,
+                    child: Tooltip(
+                      message: isFasting
+                          ? 'Quick end fasting'
+                          : 'Quick start fasting',
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _onQuickActionTap(controller),
                           child: Container(
                             width: centerSize,
                             height: centerSize,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.background,
+                              gradient: RadialGradient(
+                                colors: [
+                                  AppColors.surfaceElevated,
+                                  AppColors.background,
+                                ],
+                              ),
                               border: Border.all(
                                 color: ringAccent,
-                                width: 6.5,
+                                width: 6.0,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: ringAccent.withValues(alpha: 0.30),
-                                  blurRadius: 16,
+                                  color: ringAccent.withValues(alpha: 0.34),
+                                  blurRadius: 18,
                                   spreadRadius: 1,
                                 ),
                               ],
@@ -347,7 +342,7 @@ class _AppShellState extends State<AppShell> {
                               isFasting
                                   ? Icons.stop_rounded
                                   : Icons.add_rounded,
-                              size: showCompactCenter ? 22 : 26,
+                              size: showCompactCenter ? 22 : 25,
                               color: AppColors.textPrimary,
                             ),
                           ),
@@ -355,12 +350,117 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Draws the dark navigation dock with a smooth upward bezier cradle around
+/// the center action button and a 1px specular top rim highlight.
+class _SculptedDockPainter extends CustomPainter {
+  const _SculptedDockPainter({
+    required this.cradleRadius,
+    required this.topInset,
+  });
+
+  final double cradleRadius;
+  final double topInset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final yBar = topInset;
+    final shoulder = cradleRadius + 20;
+    final peakY = 0.0;
+    const cornerR = 24.0;
+
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(0, yBar + cornerR)
+      ..quadraticBezierTo(0, yBar, cornerR, yBar)
+      ..lineTo(cx - shoulder, yBar)
+      ..cubicTo(
+        cx - shoulder * 0.52,
+        yBar,
+        cx - cradleRadius * 0.92,
+        peakY,
+        cx,
+        peakY,
+      )
+      ..cubicTo(
+        cx + cradleRadius * 0.92,
+        peakY,
+        cx + shoulder * 0.52,
+        yBar,
+        cx + shoulder,
+        yBar,
+      )
+      ..lineTo(size.width - cornerR, yBar)
+      ..quadraticBezierTo(size.width, yBar, size.width, yBar + cornerR)
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    final fillPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF1E2320), Color(0xFF141715)],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(path, fillPaint);
+
+    // 1px specular top edge catchlight along the curve
+    final rimPath = Path()
+      ..moveTo(4, yBar + cornerR * 0.55)
+      ..quadraticBezierTo(6, yBar, cornerR, yBar)
+      ..lineTo(cx - shoulder, yBar)
+      ..cubicTo(
+        cx - shoulder * 0.52,
+        yBar,
+        cx - cradleRadius * 0.92,
+        peakY,
+        cx,
+        peakY,
+      )
+      ..cubicTo(
+        cx + cradleRadius * 0.92,
+        peakY,
+        cx + shoulder * 0.52,
+        yBar,
+        cx + shoulder,
+        yBar,
+      )
+      ..lineTo(size.width - cornerR, yBar)
+      ..quadraticBezierTo(
+        size.width - 6,
+        yBar,
+        size.width - 4,
+        yBar + cornerR * 0.55,
+      );
+
+    final rimPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          AppColors.border,
+          AppColors.borderHighlight,
+          AppColors.primary.withValues(alpha: 0.35),
+          AppColors.borderHighlight,
+          AppColors.border,
+        ],
+        stops: const [0.0, 0.32, 0.5, 0.68, 1.0],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, yBar + cornerR))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    canvas.drawPath(rimPath, rimPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SculptedDockPainter oldDelegate) {
+    return oldDelegate.cradleRadius != cradleRadius ||
+        oldDelegate.topInset != topInset;
   }
 }

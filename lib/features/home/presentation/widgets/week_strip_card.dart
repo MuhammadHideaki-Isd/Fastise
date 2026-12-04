@@ -7,9 +7,9 @@ import '../../../../shared/utils/formatters.dart';
 import '../../../fasting/domain/fasting_session.dart';
 import '../../../fasting/domain/fasting_stats.dart';
 
-/// Borderless Mon–Sun calendar strip modeled after the reference Nutrition screen:
-/// logged days appear inside filled circular badges (Soft Sage Mint for active/logged,
-/// Warm Sand for target reached) while inactive days remain crisp minimal numerals.
+/// Borderless Mon–Sun calendar strip wrapped in a [RepaintBoundary]:
+/// logged days render inside luminous filled badges (Soft Sage Mint for active,
+/// Warm Sand for target reached) with a tiny active indicator dot beneath Today.
 class WeekStripCard extends StatelessWidget {
   const WeekStripCard({
     super.key,
@@ -58,13 +58,15 @@ class WeekStripCard extends StatelessWidget {
       );
     }
 
-    return Semantics(
-      label: 'Weekly rhythm, $loggedDays of 7 days active this week',
-      excludeSemantics: true,
-      child: SizedBox(
-        height: 62,
-        child: CustomPaint(
-          painter: _WeekStripPainter(entries: entries),
+    return RepaintBoundary(
+      child: Semantics(
+        label: 'Weekly rhythm, $loggedDays of 7 days active this week',
+        excludeSemantics: true,
+        child: SizedBox(
+          height: 66,
+          child: CustomPaint(
+            painter: _WeekStripPainter(entries: entries),
+          ),
         ),
       ),
     );
@@ -97,14 +99,13 @@ class _WeekStripPainter extends CustomPainter {
     if (entries.isEmpty) return;
     final slotWidth = size.width / entries.length;
     final circleRadius = math.min(17.5, (slotWidth - 6) / 2);
-    final circleY = size.height - circleRadius - 2;
+    final circleY = size.height - circleRadius - 6;
 
     for (var i = 0; i < entries.length; i++) {
       final e = entries[i];
       final cx = slotWidth * i + slotWidth / 2;
       final center = Offset(cx, circleY);
 
-      // Weekday short label (Mon..Sun)
       final dayLabelPainter = TextPainter(
         text: TextSpan(
           text: e.label,
@@ -128,19 +129,20 @@ class _WeekStripPainter extends CustomPainter {
         final badgeColor = e.reachedTarget
             ? AppColors.accentWarm
             : AppColors.primary;
-        // Subtle outer halo ring matching the reference's glowing day dots
         canvas.drawCircle(
           center,
           circleRadius + 1.5,
           Paint()
-            ..color = badgeColor.withValues(alpha: 0.24)
+            ..color = badgeColor.withValues(alpha: 0.28)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.0,
         );
-        // Solid filled circle
-        canvas.drawCircle(center, circleRadius - 1, Paint()..color = badgeColor);
+        canvas.drawCircle(
+          center,
+          circleRadius - 1,
+          Paint()..color = badgeColor,
+        );
       } else if (e.isToday) {
-        // Subtle outlined circle for today when idle
         canvas.drawCircle(
           center,
           circleRadius - 1,
@@ -150,13 +152,12 @@ class _WeekStripPainter extends CustomPainter {
           center,
           circleRadius - 1,
           Paint()
-            ..color = AppColors.primary.withValues(alpha: 0.70)
+            ..color = AppColors.primary.withValues(alpha: 0.72)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.8,
         );
       }
 
-      // Day number inside circle (dark bold on filled badge, light otherwise)
       final numColor = hasFilledBadge
           ? AppColors.onPrimary
           : (e.isToday ? AppColors.textPrimary : AppColors.textSecondary);
@@ -179,6 +180,18 @@ class _WeekStripPainter extends CustomPainter {
         canvas,
         Offset(cx - numPainter.width / 2, circleY - numPainter.height / 2),
       );
+
+      // Crisp micro indicator dot beneath Today
+      if (e.isToday) {
+        canvas.drawCircle(
+          Offset(cx, size.height - 1.5),
+          2.1,
+          Paint()
+            ..color = e.reachedTarget
+                ? AppColors.accentWarm
+                : AppColors.primaryBright,
+        );
+      }
     }
   }
 

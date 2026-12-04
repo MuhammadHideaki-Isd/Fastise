@@ -2,19 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/confirmation_dialog.dart';
+import '../application/fasting_scope.dart';
 import '../domain/fasting_session.dart';
 
 Future<void> showSessionDetailSheet(
   BuildContext context,
   FastingSession session,
 ) {
+  final controller = FastingScope.of(context);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (context) => SafeArea(
+    builder: (sheetContext) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -28,7 +31,7 @@ Future<void> showSessionDetailSheet(
                     color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.32),
+                      color: AppColors.primary.withValues(alpha: 0.34),
                     ),
                   ),
                   child: const Icon(
@@ -41,11 +44,34 @@ Future<void> showSessionDetailSheet(
                 Expanded(
                   child: Text(
                     'Session details',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontFamily: AppColors.fontDisplay,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(sheetContext).textTheme.titleLarge
+                        ?.copyWith(
+                          fontFamily: AppColors.fontDisplay,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Delete session',
+                  onPressed: () async {
+                    final confirmed = await showConfirmationDialog(
+                      sheetContext,
+                      title: 'Delete this session?',
+                      message:
+                          'This removes only this recorded fast from your history.',
+                      confirmLabel: 'Delete',
+                      isDestructive: true,
+                    );
+                    if (confirmed && sheetContext.mounted) {
+                      controller.deleteSession(session.id);
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                  style: IconButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    backgroundColor: AppColors.errorSoft,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
                 ),
               ],
             ),
@@ -78,10 +104,21 @@ class SessionDetails extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           decoration: BoxDecoration(
-            color: AppColors.primarySoft,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.surfaceTint(
+                  AppColors.primary,
+                  0.22,
+                  AppColors.surface,
+                ),
+                AppColors.surface,
+              ],
+            ),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.32),
+              color: AppColors.primary.withValues(alpha: 0.35),
             ),
           ),
           child: Row(

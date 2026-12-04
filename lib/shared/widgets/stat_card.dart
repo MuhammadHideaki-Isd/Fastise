@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import 'ambient_canvas.dart';
 
-/// Bento stat card modeled after the 3-card Daily Nutrition row in the reference:
-/// circular tinted icon badge top-left with a smooth diagonal corner glow,
-/// label in the middle, bold Sora metric value, and optional sublabel below.
+/// Bento stat card with top-lit obsidian bevel, circular glowing icon badge,
+/// crisp tabular Sora numerals, and subtle micro-accent bar.
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -31,97 +31,93 @@ class StatCard extends StatelessWidget {
         ? AppColors.accentWarmSoft
         : AppColors.primarySoft;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: const Alignment(0.75, 0.95),
-          stops: const [0.0, 0.48, 1.0],
-          colors: [
-            AppColors.surfaceTint(accent, 0.18),
-            AppColors.surfaceTint(accent, 0.05),
-            AppColors.surface,
-          ],
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 12 : 15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (icon != null) ...[
-              Container(
-                width: compact ? 30 : 34,
-                height: compact ? 30 : 34,
-                decoration: BoxDecoration(
-                  color: accentSoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent.withValues(alpha: 0.32)),
+    return BeveledCard(
+      accent: accent,
+      accentStrength: 0.19,
+      radius: 21,
+      padding: EdgeInsets.all(compact ? 12 : 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            Row(
+              children: [
+                Container(
+                  width: compact ? 30 : 34,
+                  height: compact ? 30 : 34,
+                  decoration: BoxDecoration(
+                    color: accentSoft,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: accent.withValues(alpha: 0.36)),
+                  ),
+                  child: Icon(icon, size: compact ? 15 : 17, color: accent),
                 ),
-                child: Icon(icon, size: compact ? 15 : 17, color: accent),
-              ),
-              SizedBox(height: compact ? 10 : 12),
-            ],
-            if (compact)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                const Spacer(),
+                Container(
+                  width: compact ? 12 : 16,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-              )
-            else
-              Text(
+              ],
+            ),
+            SizedBox(height: compact ? 10 : 12),
+          ],
+          if (compact)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
                 label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: textTheme.bodySmall?.copyWith(
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-            const SizedBox(height: 5),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style:
-                    (compact
-                            ? textTheme.titleLarge
-                            : textTheme.headlineSmall)
-                        ?.copyWith(
-                          fontFamily: AppColors.fontDisplay,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.5,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+            )
+          else
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            if (sublabel != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                sublabel!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textSecondary.withValues(alpha: 0.8),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w500,
-                ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: (compact ? textTheme.titleLarge : textTheme.headlineSmall)
+                  ?.copyWith(
+                    fontFamily: AppColors.fontDisplay,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+            ),
+          ),
+          if (sublabel != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              sublabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelSmall?.copyWith(
+                color: AppColors.textSecondary.withValues(alpha: 0.82),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
