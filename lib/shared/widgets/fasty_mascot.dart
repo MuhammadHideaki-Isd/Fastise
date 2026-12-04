@@ -8,11 +8,7 @@ import '../../features/widget/data/home_widget_sync.dart';
 /// Expressive stopwatch mascot ("Fasty") drawn cleanly in vector canvas,
 /// matching the native Android home screen widget drawables.
 class FastyMascot extends StatelessWidget {
-  const FastyMascot({
-    super.key,
-    required this.mood,
-    this.size = 64,
-  });
+  const FastyMascot({super.key, required this.mood, this.size = 64});
 
   final WidgetMood mood;
   final double size;
@@ -42,8 +38,8 @@ class _FastyPainter extends CustomPainter {
         ? AppColors.accentWarm
         : AppColors.primary;
     final bodyColor = mood == WidgetMood.targetReached
-        ? const Color(0xFF2B241A)
-        : const Color(0xFF1E2D26);
+        ? AppColors.accentWarmSoft
+        : AppColors.primarySoft;
 
     // Top stopwatch crown & button ears
     final earPaint = Paint()..color = ringColor;
@@ -61,20 +57,15 @@ class _FastyPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(w * 0.25, h * 0.23),
       w * 0.065,
-      Paint()..color = AppColors.accentWarm,
+      Paint()..color = ringColor,
     );
     canvas.drawCircle(
       Offset(w * 0.75, h * 0.23),
       w * 0.065,
-      Paint()..color = AppColors.accentWarm,
+      Paint()..color = ringColor,
     );
 
-    // Outer glow & ring body
-    canvas.drawCircle(
-      center,
-      bodyRadius + w * 0.04,
-      Paint()..color = ringColor.withValues(alpha: 0.22),
-    );
+    // Ring body
     canvas.drawCircle(center, bodyRadius, Paint()..color = bodyColor);
     canvas.drawCircle(
       center,
@@ -87,13 +78,22 @@ class _FastyPainter extends CustomPainter {
 
     // Sporty focus headband when actively fasting
     if (mood == WidgetMood.fasting) {
-      final bandRect = Rect.fromCircle(center: center, radius: bodyRadius * 0.88);
+      final bandRect = Rect.fromCircle(
+        center: center,
+        radius: bodyRadius * 0.88,
+      );
       final bandPaint = Paint()
-        ..color = AppColors.accentWarm.withValues(alpha: 0.85)
+        ..color = AppColors.primaryMuted
         ..style = PaintingStyle.stroke
         ..strokeWidth = w * 0.065
         ..strokeCap = StrokeCap.round;
-      canvas.drawArc(bandRect, -math.pi * 0.84, math.pi * 0.68, false, bandPaint);
+      canvas.drawArc(
+        bandRect,
+        -math.pi * 0.84,
+        math.pi * 0.68,
+        false,
+        bandPaint,
+      );
     }
 
     // Expressive eyes
@@ -152,8 +152,16 @@ class _FastyPainter extends CustomPainter {
     final blushColor = mood == WidgetMood.targetReached
         ? AppColors.accentWarm.withValues(alpha: 0.40)
         : AppColors.primary.withValues(alpha: 0.32);
-    canvas.drawCircle(Offset(w * 0.31, h * 0.61), w * 0.04, Paint()..color = blushColor);
-    canvas.drawCircle(Offset(w * 0.69, h * 0.61), w * 0.04, Paint()..color = blushColor);
+    canvas.drawCircle(
+      Offset(w * 0.31, h * 0.61),
+      w * 0.04,
+      Paint()..color = blushColor,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.69, h * 0.61),
+      w * 0.04,
+      Paint()..color = blushColor,
+    );
 
     // Smile mouth
     final mouthPaint = Paint()
@@ -175,7 +183,7 @@ class _FastyPainter extends CustomPainter {
 
     // Sparkles for goal reached
     if (mood == WidgetMood.targetReached) {
-      final sparkle = Paint()..color = AppColors.accentWarm;
+      final sparkle = Paint()..color = ringColor;
       canvas.drawCircle(Offset(w * 0.15, h * 0.38), w * 0.032, sparkle);
       canvas.drawCircle(Offset(w * 0.87, h * 0.36), w * 0.038, sparkle);
     }

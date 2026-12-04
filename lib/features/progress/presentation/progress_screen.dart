@@ -91,7 +91,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
               else ...[
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                    final textScale = MediaQuery.textScalerOf(
+                      context,
+                    ).scale(1.0);
                     final threeCol =
                         constraints.maxWidth >= 300 && textScale <= 1.3;
                     final sessionsCard = StatCard(
@@ -107,7 +109,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       value: _hours(stats.total),
                       label: 'Total fasting',
                       sublabel: 'in $_days d',
-                      useWarmAccent: true,
                     );
                     final avgCard = StatCard(
                       compact: threeCol,
@@ -202,16 +203,6 @@ class _BarChart extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColors.border),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0.0, 0.45, 1.0],
-            colors: [
-              AppColors.surfaceTint(AppColors.primary, 0.12),
-              AppColors.surfaceTint(AppColors.primary, 0.03),
-              AppColors.surface,
-            ],
-          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -236,16 +227,14 @@ class _BarChart extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.accentWarmSoft,
+                        color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppColors.accentWarm.withValues(alpha: 0.32),
-                        ),
+                        border: Border.all(color: AppColors.primary),
                       ),
                       child: Text(
                         'Peak ${(max / 3600).toStringAsFixed(0)}h',
                         style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.accentWarm,
+                          color: AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -260,8 +249,14 @@ class _BarChart extends StatelessWidget {
                     Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(height: 1, color: AppColors.border.withValues(alpha: 0.5)),
-                        Container(height: 1, color: AppColors.border.withValues(alpha: 0.5)),
+                        Container(
+                          height: 1,
+                          color: AppColors.border.withValues(alpha: 0.5),
+                        ),
+                        Container(
+                          height: 1,
+                          color: AppColors.border.withValues(alpha: 0.5),
+                        ),
                         Container(height: 1, color: AppColors.borderHighlight),
                       ],
                     ),
@@ -293,23 +288,10 @@ class _BarChart extends StatelessWidget {
                                       height: barHeight,
                                       decoration: BoxDecoration(
                                         color: isEmpty
-                                            ? AppColors.border
-                                            : null,
-                                        gradient: isEmpty
-                                            ? null
-                                            : LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                colors: isToday
-                                                    ? const [
-                                                        AppColors.accentWarm,
-                                                        AppColors.primary,
-                                                      ]
-                                                    : const [
-                                                        AppColors.primaryBright,
-                                                        AppColors.primaryDark,
-                                                      ],
-                                              ),
+                                            ? AppColors.track
+                                            : isToday
+                                            ? AppColors.primaryDark
+                                            : AppColors.primary,
                                         borderRadius:
                                             const BorderRadius.vertical(
                                               top: Radius.circular(8),

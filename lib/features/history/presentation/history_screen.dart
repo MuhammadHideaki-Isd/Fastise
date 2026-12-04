@@ -118,14 +118,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.primary,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.55,
-                                  ),
-                                  blurRadius: 6,
-                                ),
-                              ],
                             ),
                           ),
                           const SizedBox(width: 9),

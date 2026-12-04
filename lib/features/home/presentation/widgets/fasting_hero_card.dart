@@ -154,7 +154,9 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                 value: '${(progress * 100).round()}%',
                 label: 'Completed',
                 fillRatio: progress.clamp(0.15, 1.0),
-                accent: reached ? AppColors.accentWarm : AppColors.primaryBright,
+                accent: reached
+                    ? AppColors.accentWarm
+                    : AppColors.primaryBright,
               ),
             ],
           );
@@ -165,16 +167,6 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         color: AppColors.surface,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          stops: const [0.0, 0.55, 1.0],
-          colors: [
-            AppColors.surfaceTint(glowColor, isActive ? 0.14 : 0.07),
-            AppColors.surfaceTint(glowColor, isActive ? 0.04 : 0.02),
-            AppColors.surface,
-          ],
-        ),
         border: Border.all(
           color: isActive
               ? glowColor.withValues(alpha: 0.36)
@@ -195,15 +187,9 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Expanded(
-                        flex: 11,
-                        child: Center(child: timerWidget),
-                      ),
+                      Expanded(flex: 11, child: Center(child: timerWidget)),
                       const SizedBox(width: 14),
-                      Expanded(
-                        flex: 9,
-                        child: metricsColumn,
-                      ),
+                      Expanded(flex: 9, child: metricsColumn),
                     ],
                   );
                 }
@@ -227,9 +213,7 @@ class _FastingHeroCardState extends State<FastingHeroCard> {
                 decoration: BoxDecoration(
                   color: AppColors.accentWarmSoft,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.accentWarm.withValues(alpha: 0.32),
-                  ),
+                  border: Border.all(color: AppColors.accentWarm),
                 ),
                 child: Text(
                   'You can keep going or end the session whenever you like.',

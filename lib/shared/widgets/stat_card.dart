@@ -36,16 +36,6 @@ class StatCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: const Alignment(0.75, 0.95),
-          stops: const [0.0, 0.48, 1.0],
-          colors: [
-            AppColors.surfaceTint(accent, 0.18),
-            AppColors.surfaceTint(accent, 0.05),
-            AppColors.surface,
-          ],
-        ),
       ),
       child: Padding(
         padding: EdgeInsets.all(compact ? 12 : 15),
@@ -95,9 +85,7 @@ class StatCard extends StatelessWidget {
               child: Text(
                 value,
                 style:
-                    (compact
-                            ? textTheme.titleLarge
-                            : textTheme.headlineSmall)
+                    (compact ? textTheme.titleLarge : textTheme.headlineSmall)
                         ?.copyWith(
                           fontFamily: AppColors.fontDisplay,
                           color: AppColors.textPrimary,

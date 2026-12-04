@@ -57,20 +57,7 @@ class _SplashScreenState extends State<SplashScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.12),
-            radius: 1.15,
-            colors: [
-              AppColors.surfaceTint(
-                AppColors.primary,
-                0.15,
-                AppColors.background,
-              ),
-              AppColors.background,
-            ],
-          ),
-        ),
+        decoration: const BoxDecoration(),
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(

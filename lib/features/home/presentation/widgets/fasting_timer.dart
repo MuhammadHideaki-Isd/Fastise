@@ -41,7 +41,7 @@ class FastingTimer extends StatelessWidget {
               ? AppColors.primary.withValues(alpha: 0.42)
               : AppColors.borderHighlight);
     final badgeFg = isTargetReached
-        ? AppColors.accentWarm
+        ? AppColors.accentWarmDeep
         : (isActive ? AppColors.primaryBright : AppColors.textSecondary);
     final dotColor = isTargetReached
         ? AppColors.accentWarm
@@ -252,24 +252,13 @@ class _FastingRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (math.min(size.width, size.height) - strokeWidth - 6) / 2;
 
-    // Subtle recessed inner dark circle
-    final innerAccent = isTargetReached
-        ? AppColors.accentWarm
-        : AppColors.primary;
-    final dialPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          isActive
-              ? innerAccent.withValues(alpha: 0.10)
-              : AppColors.surfaceElevated.withValues(alpha: 0.35),
-          AppColors.background.withValues(alpha: 0.70),
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: radius - 6));
+    // Flat recessed inner dial
+    final dialPaint = Paint()..color = AppColors.surfaceSubtle;
     canvas.drawCircle(center, radius - strokeWidth * 0.6, dialPaint);
 
-    // Base thick dark track matching the reference gauge
+    // Base track
     final trackPaint = Paint()
-      ..color = const Color(0xFF282E2B)
+      ..color = AppColors.track
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
@@ -280,14 +269,14 @@ class _FastingRingPainter extends CustomPainter {
     // feels rich like the segmented reference gauge even before starting.
     if (!isActive || progress <= 0) {
       final sageHint = Paint()
-        ..color = AppColors.primary.withValues(alpha: 0.35)
+        ..color = AppColors.primaryMuted
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round;
       canvas.drawArc(arcRect, -math.pi * 0.42, math.pi * 0.38, false, sageHint);
 
       final sandHint = Paint()
-        ..color = AppColors.accentWarm.withValues(alpha: 0.32)
+        ..color = AppColors.accentWarm
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round;
@@ -298,37 +287,10 @@ class _FastingRingPainter extends CustomPainter {
     final clamped = progress.clamp(0.0, 1.0);
     final sweepAngle = 2 * math.pi * clamped;
 
-    // Companion subtle Warm Sand accent segment on the remaining tail
-    if (clamped < 0.85) {
-      final tailStart = -math.pi / 2 + sweepAngle + 0.16;
-      final tailSweep = math.min(0.45, (2 * math.pi - sweepAngle) - 0.32);
-      if (tailSweep > 0.08) {
-        final tailPaint = Paint()
-          ..color = AppColors.accentWarm.withValues(alpha: 0.55)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth
-          ..strokeCap = StrokeCap.round;
-        canvas.drawArc(arcRect, tailStart, tailSweep, false, tailPaint);
-      }
-    }
-
     final startColor = AppColors.primaryDark;
     final endColor = isTargetReached
         ? AppColors.accentWarm
         : AppColors.primaryBright;
-    final glowColor = isTargetReached
-        ? AppColors.accentWarm
-        : AppColors.primary;
-
-    // Soft outer glow behind the active arc
-    final glowPaint = Paint()
-      ..color = glowColor.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth + 4
-      ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-    canvas.drawArc(arcRect, -math.pi / 2, sweepAngle, false, glowPaint);
-
     // Seamless gradient progress arc
     final progressPaint = Paint()
       ..shader = SweepGradient(

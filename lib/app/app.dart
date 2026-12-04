@@ -85,9 +85,8 @@ class _FastiseAppState extends State<FastiseApp> with WidgetsBindingObserver {
       child: MaterialApp(
         title: 'Fastise',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
-        darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.dark,
+        theme: AppTheme.light(),
+        themeMode: ThemeMode.light,
         home: widget.showLaunchFlow
             ? _LaunchCoordinator(
                 controller: widget.controller,
@@ -239,25 +238,25 @@ class _AppShellState extends State<AppShell> {
               alignment: Alignment.bottomCenter,
               clipBehavior: Clip.none,
               children: [
-                // Sleek dark curved bottom bar matching the reference dock
+                // Curved bottom bar on a light surface
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF171A18),
+                      color: AppColors.navBar,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(24),
                       ),
                       border: const Border(
                         top: BorderSide(color: AppColors.border),
                       ),
-                      boxShadow: [
+                      boxShadow: const [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 20,
-                          offset: const Offset(0, -6),
+                          color: AppColors.shadow,
+                          blurRadius: 12,
+                          offset: Offset(0, -2),
                         ),
                       ],
                     ),
@@ -331,15 +330,12 @@ class _AppShellState extends State<AppShell> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: AppColors.background,
-                              border: Border.all(
-                                color: ringAccent,
-                                width: 6.5,
-                              ),
-                              boxShadow: [
+                              border: Border.all(color: ringAccent, width: 6.5),
+                              boxShadow: const [
                                 BoxShadow(
-                                  color: ringAccent.withValues(alpha: 0.30),
-                                  blurRadius: 16,
-                                  spreadRadius: 1,
+                                  color: AppColors.shadow,
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
                                 ),
                               ],
                             ),

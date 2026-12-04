@@ -49,16 +49,6 @@ class ProfileScreen extends StatelessWidget {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: AppColors.borderHighlight),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: const Alignment(0.7, 1.0),
-                    stops: const [0.0, 0.45, 1.0],
-                    colors: [
-                      AppColors.surfaceTint(AppColors.primary, 0.16),
-                      AppColors.surfaceTint(AppColors.primary, 0.04),
-                      AppColors.surface,
-                    ],
-                  ),
                 ),
                 child: Material(
                   color: Colors.transparent,
@@ -166,10 +156,8 @@ class ProfileScreen extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   Expanded(
                                     flex: plan.eatingHours,
-                                    child: ColoredBox(
-                                      color: AppColors.accentWarm.withValues(
-                                        alpha: 0.55,
-                                      ),
+                                    child: const ColoredBox(
+                                      color: AppColors.accentWarm,
                                     ),
                                   ),
                                 ],
@@ -203,7 +191,6 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const _InfoCard(
                 icon: Icons.health_and_safety_outlined,
-                useWarmAccent: true,
                 title: 'Health note',
                 body:
                     'Fastise is a tracking tool, not medical advice. '
@@ -217,7 +204,9 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 26),
               const _SectionLabel('HOME SCREEN WIDGET'),
               const SizedBox(height: 10),
-              _WidgetPreviewCard(snapshot: WidgetSnapshot.fromController(controller)),
+              _WidgetPreviewCard(
+                snapshot: WidgetSnapshot.fromController(controller),
+              ),
               const SizedBox(height: 26),
               const _SectionLabel('GUIDE'),
               const SizedBox(height: 10),
@@ -340,21 +329,17 @@ class _InfoCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    this.useWarmAccent = false,
   });
 
   final IconData icon;
   final String title;
   final String body;
-  final bool useWarmAccent;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = useWarmAccent ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = useWarmAccent
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
+    final accent = AppColors.primary;
+    final accentSoft = AppColors.primarySoft;
 
     return Card(
       child: Padding(
@@ -436,14 +421,6 @@ class _WidgetPreviewCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: accent.withValues(alpha: 0.42)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.surfaceTint(accent, 0.16),
-            AppColors.surface,
-          ],
-        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),

@@ -13,11 +13,7 @@ import 'widgets/fasting_hero_card.dart';
 import 'widgets/week_strip_card.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    required this.onProfileTap,
-    this.onProgressTap,
-  });
+  const HomeScreen({super.key, required this.onProfileTap, this.onProgressTap});
 
   final VoidCallback onProfileTap;
   final VoidCallback? onProgressTap;
@@ -43,11 +39,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openPlanSelection() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const PlanSelectionScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const PlanSelectionScreen()),
     );
-    if (mounted && _scrollController.hasClients && _scrollController.offset > 0) {
+    if (mounted &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
       _scrollController.jumpTo(0);
     }
   }
@@ -136,13 +132,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         minimumSize: const Size(44, 44),
                         backgroundColor: AppColors.surfaceElevated,
                         foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderHighlight),
+                        side: const BorderSide(
+                          color: AppColors.borderHighlight,
+                        ),
                       ),
                       icon: Badge(
                         isLabelVisible: controller.isFasting,
                         backgroundColor: AppColors.primary,
                         smallSize: 7,
-                        child: const Icon(Icons.person_outline_rounded, size: 21),
+                        child: const Icon(
+                          Icons.person_outline_rounded,
+                          size: 21,
+                        ),
                       ),
                     ),
                   ],
@@ -183,8 +184,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         cardTitle: 'Weekly\nSummary',
                         actionLabel: 'Daily Stats',
                         icon: Icons.insights_rounded,
-                        accent: AppColors.accentWarm,
-                        accentDark: const Color(0xFFB89260),
+                        accent: AppColors.textPrimary,
+                        accentDark: AppColors.primaryDark,
                         onTap: widget.onProgressTap ?? widget.onProfileTap,
                       ),
                     ),
@@ -196,7 +197,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 3-Column Bento Stat Triad (modeled after Screen 1 left)
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                    final textScale = MediaQuery.textScalerOf(
+                      context,
+                    ).scale(1.0);
                     final threeCol =
                         constraints.maxWidth >= 300 && textScale <= 1.3;
                     final sessionsCard = StatCard(
@@ -214,7 +217,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           : formatDuration(weekStats.average!),
                       label: 'Avg. duration',
                       sublabel: 'per fast',
-                      useWarmAccent: true,
                     );
                     final totalCard = StatCard(
                       compact: threeCol,
@@ -371,17 +373,13 @@ class _HighlightFeatureCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Colored inner card with soft gradient + bottom frosted action pill
+                // Flat accent inner card + action pill
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
+                    color: accent,
                     borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [accent, accentDark],
-                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,18 +401,14 @@ class _HighlightFeatureCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          Icon(
-                            icon,
-                            size: 18,
-                            color: AppColors.onPrimary.withValues(alpha: 0.78),
-                          ),
+                          Icon(icon, size: 18, color: AppColors.onPrimary),
                         ],
                       ),
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.24),
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -425,7 +419,7 @@ class _HighlightFeatureCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.labelSmall?.copyWith(
-                                  color: AppColors.onPrimary,
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 11,
                                 ),
@@ -435,8 +429,8 @@ class _HighlightFeatureCard extends StatelessWidget {
                             Container(
                               width: 22,
                               height: 22,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF2F5F3),
+                              decoration: BoxDecoration(
+                                color: accentDark,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(

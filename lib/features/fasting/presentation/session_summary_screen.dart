@@ -39,12 +39,6 @@ class SessionSummaryScreen extends StatelessWidget {
                               color: AppColors.primary.withValues(alpha: 0.40),
                               width: 1.5,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.22),
-                                blurRadius: 20,
-                              ),
-                            ],
                           ),
                           child: const Icon(
                             Icons.check_rounded,

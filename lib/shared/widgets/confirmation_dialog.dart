@@ -41,7 +41,7 @@ Future<bool> showConfirmationDialog(
             style: isDestructive
                 ? FilledButton.styleFrom(
                     backgroundColor: AppColors.error,
-                    foregroundColor: const Color(0xFF1F0B0A),
+                    foregroundColor: AppColors.onError,
                     minimumSize: const Size(0, 46),
                   )
                 : FilledButton.styleFrom(minimumSize: const Size(0, 46)),

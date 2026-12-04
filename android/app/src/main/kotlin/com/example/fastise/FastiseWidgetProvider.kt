@@ -119,7 +119,7 @@ class FastiseWidgetProvider : AppWidgetProvider() {
                 views.setChronometer(R.id.widget_chronometer, baseTime, null, true)
                 views.setTextColor(
                     R.id.widget_chronometer,
-                    if (mood == "target_reached") Color.parseColor("#D9B382") else Color.parseColor("#82D4B2")
+                    if (mood == "target_reached") Color.parseColor("#8A6410") else Color.parseColor("#1F6B4F")
                 )
             } else {
                 views.setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime(), null, false)

@@ -79,7 +79,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
                             const Icon(
                               Icons.info_outline_rounded,
                               size: 20,
-                              color: AppColors.accentWarm,
+                              color: AppColors.textSecondary,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -144,26 +144,6 @@ class _PlanCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.surfaceElevated : AppColors.surface,
           borderRadius: BorderRadius.circular(22),
-          gradient: selected
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: const Alignment(0.75, 1.0),
-                  stops: const [0.0, 0.48, 1.0],
-                  colors: [
-                    AppColors.surfaceTint(
-                      AppColors.primary,
-                      0.18,
-                      AppColors.surfaceElevated,
-                    ),
-                    AppColors.surfaceTint(
-                      AppColors.primary,
-                      0.05,
-                      AppColors.surfaceElevated,
-                    ),
-                    AppColors.surfaceElevated,
-                  ],
-                )
-              : null,
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
             width: selected ? 1.6 : 1,
@@ -261,19 +241,13 @@ class _PlanCard extends StatelessWidget {
                         children: [
                           Expanded(
                             flex: plan.fastingHours,
-                            child: ColoredBox(
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.primary.withValues(alpha: 0.55),
-                            ),
+                            child: const ColoredBox(color: AppColors.primary),
                           ),
                           const SizedBox(width: 4),
                           Expanded(
                             flex: plan.eatingHours,
-                            child: ColoredBox(
-                              color: AppColors.accentWarm.withValues(
-                                alpha: selected ? 0.65 : 0.35,
-                              ),
+                            child: const ColoredBox(
+                              color: AppColors.accentWarm,
                             ),
                           ),
                         ],

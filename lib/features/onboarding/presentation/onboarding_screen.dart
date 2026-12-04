@@ -11,11 +11,7 @@ import '../../fasting/domain/fasting_plan.dart';
 /// When [isReplay] is true (opened from Profile), finishing or skipping
 /// closes the route without modifying or resetting existing session history.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({
-    super.key,
-    this.isReplay = false,
-    this.onFinished,
-  });
+  const OnboardingScreen({super.key, this.isReplay = false, this.onFinished});
 
   final bool isReplay;
   final VoidCallback? onFinished;
@@ -206,16 +202,6 @@ class _TimerGuideSlide extends StatelessWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: AppColors.borderHighlight),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0.0, 0.6, 1.0],
-                colors: [
-                  AppColors.surfaceTint(AppColors.primary, 0.18),
-                  AppColors.surfaceTint(AppColors.primary, 0.05),
-                  AppColors.surface,
-                ],
-              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(22),
@@ -310,7 +296,6 @@ class _TimerGuideSlide extends StatelessWidget {
           const SizedBox(height: 10),
           const _GuideTipRow(
             icon: Icons.flag_outlined,
-            useWarmAccent: true,
             title: 'You stay in charge',
             subtitle:
                 'Reaching your goal highlights the ring without auto-stopping.',
@@ -338,16 +323,6 @@ class _InsightsPrivacySlide extends StatelessWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: AppColors.borderHighlight),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                stops: const [0.0, 0.55, 1.0],
-                colors: [
-                  AppColors.surfaceTint(AppColors.accentWarm, 0.16),
-                  AppColors.surfaceTint(AppColors.primary, 0.06),
-                  AppColors.surface,
-                ],
-              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -362,9 +337,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.accentWarmSoft,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.accentWarm.withValues(alpha: 0.35),
-                      ),
+                      border: Border.all(color: AppColors.accentWarm),
                     ),
                     child: Text(
                       'Step 2 · Rhythm & privacy',
@@ -402,13 +375,13 @@ class _InsightsPrivacySlide extends StatelessWidget {
                                   color: i <= 2
                                       ? AppColors.primarySoft
                                       : (i == 3
-                                            ? AppColors.accentWarmSoft
+                                            ? AppColors.surface
                                             : AppColors.surfaceSubtle),
                                   border: Border.all(
                                     color: i <= 2
                                         ? AppColors.primary
                                         : (i == 3
-                                              ? AppColors.accentWarm
+                                              ? AppColors.primary
                                               : AppColors.border),
                                     width: 2,
                                   ),
@@ -489,7 +462,6 @@ class _InsightsPrivacySlide extends StatelessWidget {
           const SizedBox(height: 10),
           const _GuideTipRow(
             icon: Icons.health_and_safety_outlined,
-            useWarmAccent: true,
             title: 'Simple companion, not medical advice',
             subtitle:
                 'Fastise tracks schedules. Consult a clinician if unsure.',
@@ -501,10 +473,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
 }
 
 class _PlanSetupSlide extends StatelessWidget {
-  const _PlanSetupSlide({
-    required this.selectedPlan,
-    required this.onSelect,
-  });
+  const _PlanSetupSlide({required this.selectedPlan, required this.onSelect});
 
   final FastingPlan selectedPlan;
   final ValueChanged<FastingPlan> onSelect;
@@ -578,7 +547,7 @@ class _PlanSetupSlide extends StatelessWidget {
                 const Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: AppColors.accentWarm,
+                  color: AppColors.textSecondary,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -620,20 +589,6 @@ class _CompactPlanOption extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? AppColors.surfaceElevated : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        gradient: selected
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.surfaceTint(
-                    AppColors.primary,
-                    0.18,
-                    AppColors.surfaceElevated,
-                  ),
-                  AppColors.surfaceElevated,
-                ],
-              )
-            : null,
         border: Border.all(
           color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
@@ -712,20 +667,12 @@ class _CompactPlanOption extends StatelessWidget {
                       children: [
                         Expanded(
                           flex: plan.fastingHours,
-                          child: ColoredBox(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.primary.withValues(alpha: 0.55),
-                          ),
+                          child: const ColoredBox(color: AppColors.primary),
                         ),
                         const SizedBox(width: 3),
                         Expanded(
                           flex: plan.eatingHours,
-                          child: ColoredBox(
-                            color: AppColors.accentWarm.withValues(
-                              alpha: selected ? 0.65 : 0.35,
-                            ),
-                          ),
+                          child: const ColoredBox(color: AppColors.accentWarm),
                         ),
                       ],
                     ),
@@ -745,21 +692,17 @@ class _GuideTipRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.useWarmAccent = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final bool useWarmAccent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = useWarmAccent ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = useWarmAccent
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
+    final accent = AppColors.primary;
+    final accentSoft = AppColors.primarySoft;
 
     return Container(
       padding: const EdgeInsets.all(14),
