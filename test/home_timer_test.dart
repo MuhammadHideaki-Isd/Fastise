@@ -48,9 +48,9 @@ void main() {
       expect(find.text('Fasting'), findsOneWidget);
       expect(find.text('00:00:00 elapsed'), findsOneWidget);
       expect(find.text('16:00'), findsOneWidget);
-      // Real clock times at both ends of the timeline: 08:00 -> 00:00.
+      // Real clock times: started 08:00, eat at 00:00.
+      expect(find.text('Started'), findsOneWidget);
       expect(find.text('08:00'), findsOneWidget);
-      expect(find.text('00:00'), findsOneWidget);
       expect(find.text('eat at 00:00'), findsOneWidget);
       expect(find.text('Start Fasting'), findsNothing);
 
