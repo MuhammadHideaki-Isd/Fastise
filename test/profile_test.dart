@@ -63,6 +63,9 @@ void main() {
     await tester.pumpWidget(FastiseApp(controller: controller));
     await _openProfile(tester);
     await tester.scrollUntilVisible(find.text('Reset all data'), 200);
+    // Scroll past the floating bottom bar so the button is not under it.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Reset all data'));
     await tester.pumpAndSettle();

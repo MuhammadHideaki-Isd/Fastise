@@ -15,4 +15,7 @@ class FastingScope extends InheritedNotifier<FastingController> {
     assert(scope != null, 'No FastingScope found in context');
     return scope!.notifier!;
   }
+
+  static FastingController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FastingScope>()?.notifier;
 }

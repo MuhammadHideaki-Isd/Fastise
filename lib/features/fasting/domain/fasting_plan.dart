@@ -6,22 +6,10 @@ class FastingPlan {
     required this.eatingHours,
   });
 
-  factory FastingPlan.custom(int fastingHours) {
-    final clamped = fastingHours.clamp(12, 23);
-    return FastingPlan(
-      id: 'custom-$clamped',
-      name: '$clamped:${24 - clamped}',
-      fastingHours: clamped,
-      eatingHours: 24 - clamped,
-    );
-  }
-
   final String id;
   final String name;
   final int fastingHours;
   final int eatingHours;
-
-  bool get isCustom => id.startsWith('custom-');
 
   Duration get fastingDuration => Duration(hours: fastingHours);
 
@@ -39,17 +27,36 @@ class FastingPlan {
     eatingHours: 8,
   );
 
+  static const customMinHours = 12;
+  static const customMaxHours = 23;
+
+  bool get isCustom => id.startsWith(_customPrefix);
+
+  static const _customPrefix = 'custom-';
+
+  /// A user-defined plan. Null outside 12–23 fasting hours, so a plan can
+  /// never ask for 24 hours or more.
+  static FastingPlan? custom(int fastingHours) {
+    if (fastingHours < customMinHours || fastingHours > customMaxHours) {
+      return null;
+    }
+    final eating = 24 - fastingHours;
+    return FastingPlan(
+      id: '$_customPrefix$fastingHours',
+      name: '$fastingHours:$eating',
+      fastingHours: fastingHours,
+      eatingHours: eating,
+    );
+  }
+
   /// Returns null for unknown ids (e.g. malformed stored data).
   static FastingPlan? byId(String? id) {
-    if (id == null) return null;
     for (final plan in presets) {
       if (plan.id == id) return plan;
     }
-    if (id.startsWith('custom-')) {
-      final hours = int.tryParse(id.substring('custom-'.length));
-      if (hours != null && hours >= 12 && hours <= 23) {
-        return FastingPlan.custom(hours);
-      }
+    if (id != null && id.startsWith(_customPrefix)) {
+      final hours = int.tryParse(id.substring(_customPrefix.length));
+      if (hours != null) return custom(hours);
     }
     return null;
   }

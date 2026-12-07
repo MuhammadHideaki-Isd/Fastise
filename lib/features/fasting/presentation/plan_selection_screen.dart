@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../shared/widgets/ambient_canvas.dart';
+import '../../../app/theme/app_motion.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../application/fasting_controller.dart';
 import '../application/fasting_scope.dart';
 import '../domain/fasting_plan.dart';
@@ -18,22 +16,9 @@ class PlanSelectionScreen extends StatefulWidget {
 
 class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
   FastingPlan? _selected;
-  int _customHours = 15;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_selected == null) {
-      final current = FastingScope.of(context).selectedPlan;
-      _selected = current;
-      if (current.isCustom) {
-        _customHours = current.fastingHours;
-      }
-    }
-  }
+  int? _customHours;
 
   void _save(FastingController controller, FastingPlan plan) {
-    unawaited(HapticFeedback.lightImpact());
     controller.selectPlan(plan);
     Navigator.of(context).pop();
   }
@@ -43,114 +28,116 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     final controller = FastingScope.of(context);
     final selected = _selected ?? controller.selectedPlan;
     final theme = Theme.of(context);
+    final customHours =
+        _customHours ??
+        (controller.selectedPlan.isCustom
+            ? controller.selectedPlan.fastingHours
+            : 17);
+    final custom = FastingPlan.custom(customHours)!;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Fasting plan')),
-      body: AmbientBackdrop(
-        child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      children: [
-                        Text(
-                          'Choose your fasting plan',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontFamily: AppColors.fontDisplay,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4,
-                          ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    children: [
+                      Text(
+                        'Choose your fasting plan',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontFamily: AppColors.fontDisplay,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Pick a schedule to track. A plan change applies to '
-                          'your next session, not one that is already running.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: AppColors.textSecondary,
-                            height: 1.48,
-                          ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Pick a schedule to track. A plan change applies to '
+                        'your next session, not one that is already running.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                          height: 1.48,
                         ),
-                        const SizedBox(height: 20),
-                        for (final plan in FastingPlan.presets) ...[
-                          _PlanCard(
-                            plan: plan,
-                            selected: plan.id == selected.id,
-                            onTap: () {
-                              unawaited(HapticFeedback.selectionClick());
-                              setState(() => _selected = plan);
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        _CustomPlanCard(
-                          fastingHours: _customHours,
-                          selected: selected.isCustom,
-                          onSelect: () {
-                            unawaited(HapticFeedback.selectionClick());
-                            setState(
-                              () => _selected = FastingPlan.custom(_customHours),
-                            );
-                          },
-                          onHoursChanged: (hours) {
-                            setState(() {
-                              _customHours = hours;
-                              _selected = FastingPlan.custom(hours);
-                            });
-                          },
+                      ),
+                      const SizedBox(height: 20),
+                      for (final plan in FastingPlan.presets) ...[
+                        _PlanCard(
+                          plan: plan,
+                          selected: plan.id == selected.id,
+                          onTap: () => setState(() => _selected = plan),
                         ),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.info_outline_rounded,
-                                size: 20,
-                                color: AppColors.accentWarm,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Fastise is a tracking tool, not '
-                                  'medical advice. Fasting may not be suitable '
-                                  'for everyone. Consult a qualified healthcare '
-                                  'professional if you are unsure whether '
-                                  'fasting is appropriate for you.',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: AppColors.textSecondary,
-                                    height: 1.48,
-                                  ),
+                        const SizedBox(height: 12),
+                      ],
+                      _PlanCard(
+                        plan: custom,
+                        title: 'Custom · ${custom.name}',
+                        selected: selected.isCustom,
+                        onTap: () => setState(() => _selected = custom),
+                        footer: selected.isCustom
+                            ? _HoursStepper(
+                                hours: customHours,
+                                onChanged: (h) => setState(() {
+                                  _customHours = h;
+                                  _selected = FastingPlan.custom(h);
+                                }),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 20,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Fastise is a tracking tool, not '
+                                'medical advice. Fasting may not be suitable '
+                                'for everyone. Consult a qualified healthcare '
+                                'professional if you are unsure whether '
+                                'fasting is appropriate for you.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  height: 1.48,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                    child: SizedBox(
-                      width: double.infinity,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: TactileScale(
                       child: FilledButton(
                         onPressed: () => _save(controller, selected),
                         child: const Text('Save Plan'),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -164,11 +151,19 @@ class _PlanCard extends StatelessWidget {
     required this.plan,
     required this.selected,
     required this.onTap,
+    this.title,
+    this.footer,
   });
 
   final FastingPlan plan;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Defaults to the plan name.
+  final String? title;
+
+  /// Extra controls under the bar (the custom hours stepper).
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -177,16 +172,23 @@ class _PlanCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: BeveledCard(
-        accent: AppColors.primary,
-        accentStrength: selected ? 0.20 : 0.06,
-        elevated: selected,
-        highlightBorder: selected,
-        radius: 22,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.surfaceElevated : AppColors.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
+            borderRadius: BorderRadius.circular(22),
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -199,7 +201,7 @@ class _PlanCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              plan.name,
+                              title ?? plan.name,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontFamily: AppColors.fontDisplay,
                                 fontWeight: FontWeight.w700,
@@ -221,32 +223,43 @@ class _PlanCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       if (selected)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
+                        TweenAnimationBuilder<double>(
+                          key: const ValueKey('selected-pill'),
+                          tween: Tween<double>(
+                            begin: AppMotion.reduceMotion(context) ? 1.0 : 0.86,
+                            end: 1.0,
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.check_rounded,
-                                size: 16,
-                                color: AppColors.onPrimary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Selected',
-                                style: theme.textTheme.labelMedium?.copyWith(
+                          duration: AppMotion.resolve(context, AppMotion.short),
+                          curve: AppMotion.gentleSpring,
+                          builder: (context, scale, child) =>
+                              Transform.scale(scale: scale, child: child),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.check_rounded,
+                                  size: 16,
                                   color: AppColors.onPrimary,
-                                  fontWeight: FontWeight.w700,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Selected',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: AppColors.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         )
                       else
@@ -264,34 +277,21 @@ class _PlanCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 15),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: SizedBox(
-                      height: 6,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: plan.fastingHours,
-                            child: ColoredBox(
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.primary.withValues(alpha: 0.55),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            flex: plan.eatingHours,
-                            child: ColoredBox(
-                              color: AppColors.accentWarm.withValues(
-                                alpha: selected ? 0.65 : 0.35,
-                              ),
-                            ),
-                          ),
-                        ],
+                  AnimatedSplitBar(
+                    primaryFlex: plan.fastingHours,
+                    secondaryFlex: plan.eatingHours,
+                    height: 6,
+                    gap: 4,
+                  ),
+                  if (footer != null)
+                    StaggeredEntrance(
+                      offset: const Offset(0, 6),
+                      duration: AppMotion.short,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: footer!,
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -302,124 +302,54 @@ class _PlanCard extends StatelessWidget {
   }
 }
 
-class _CustomPlanCard extends StatelessWidget {
-  const _CustomPlanCard({
-    required this.fastingHours,
-    required this.selected,
-    required this.onSelect,
-    required this.onHoursChanged,
-  });
+/// −/+ for custom fasting hours, limited to 12–23.
+class _HoursStepper extends StatelessWidget {
+  const _HoursStepper({required this.hours, required this.onChanged});
 
-  final int fastingHours;
-  final bool selected;
-  final VoidCallback onSelect;
-  final ValueChanged<int> onHoursChanged;
+  final int hours;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final eatingHours = 24 - fastingHours;
-
-    return BeveledCard(
-      accent: AppColors.accentWarm,
-      accentStrength: selected ? 0.20 : 0.08,
-      elevated: selected,
-      highlightBorder: selected,
-      radius: 22,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onSelect,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Custom ($fastingHours:$eatingHours)',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFamily: AppColors.fontDisplay,
-                              fontWeight: FontWeight.w700,
-                              color: selected
-                                  ? AppColors.accentWarm
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '$fastingHours h fasting · $eatingHours h eating window',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (selected)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentWarm,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.check_rounded,
-                              size: 16,
-                              color: AppColors.onPrimary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Selected',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: AppColors.onPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      const Icon(
-                        Icons.tune_rounded,
-                        size: 20,
-                        color: AppColors.accentWarm,
-                      ),
-                  ],
-                ),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: AppColors.accentWarm,
-                    inactiveTrackColor: AppColors.border,
-                    thumbColor: AppColors.accentWarm,
-                    overlayColor: AppColors.accentWarm.withValues(alpha: 0.16),
-                    trackHeight: 4,
-                  ),
-                  child: Slider(
-                    min: 12,
-                    max: 23,
-                    divisions: 11,
-                    value: fastingHours.toDouble(),
-                    label: '$fastingHours h',
-                    onChanged: (v) => onHoursChanged(v.round()),
-                  ),
-                ),
-              ],
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Fasting hours (${FastingPlan.customMinHours}–'
+            '${FastingPlan.customMaxHours})',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
             ),
           ),
         ),
-      ),
+        IconButton.outlined(
+          tooltip: 'Fewer hours',
+          onPressed: hours > FastingPlan.customMinHours
+              ? () => onChanged(hours - 1)
+              : null,
+          icon: const Icon(Icons.remove_rounded),
+        ),
+        SizedBox(
+          width: 52,
+          child: Text(
+            '$hours h',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFamily: AppColors.fontDisplay,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        IconButton.outlined(
+          tooltip: 'More hours',
+          onPressed: hours < FastingPlan.customMaxHours
+              ? () => onChanged(hours + 1)
+              : null,
+          icon: const Icon(Icons.add_rounded),
+        ),
+      ],
     );
   }
 }

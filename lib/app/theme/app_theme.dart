@@ -6,14 +6,14 @@ import 'app_colors.dart';
 abstract final class AppTheme {
   static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
     systemNavigationBarColor: AppColors.background,
-    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarIconBrightness: Brightness.dark,
   );
 
-  static ThemeData dark() {
-    final baseText = ThemeData.dark(useMaterial3: true).textTheme;
+  static ThemeData light() {
+    final baseText = ThemeData.light(useMaterial3: true).textTheme;
     final textTheme = baseText
         .apply(
           fontFamily: AppColors.fontBody,
@@ -102,20 +102,35 @@ abstract final class AppTheme {
     final colorScheme =
         ColorScheme.fromSeed(
           seedColor: AppColors.primary,
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
         ).copyWith(
           primary: AppColors.primary,
           onPrimary: AppColors.onPrimary,
-          secondary: AppColors.accentWarm,
+          secondary: AppColors.primaryDark,
           onSecondary: AppColors.onPrimary,
           surface: AppColors.surface,
           onSurface: AppColors.textPrimary,
           error: AppColors.error,
+          onError: AppColors.onError,
           outline: AppColors.border,
+          secondaryContainer: AppColors.primarySoft,
+          onSecondaryContainer: AppColors.textPrimary,
+          // Pin every seed-derived tone so pickers and chips stay on palette.
+          primaryContainer: AppColors.primarySoft,
+          onPrimaryContainer: AppColors.textPrimary,
+          tertiary: AppColors.primaryDark,
+          onTertiary: AppColors.onPrimary,
+          surfaceContainerLowest: AppColors.surfaceElevated,
+          surfaceContainerLow: AppColors.surface,
+          surfaceContainer: AppColors.surface,
+          surfaceContainerHigh: AppColors.surfaceSubtle,
+          surfaceContainerHighest: AppColors.surfaceSubtle,
+          onSurfaceVariant: AppColors.textSecondary,
+          outlineVariant: AppColors.border,
         );
 
     return ThemeData(
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppColors.fontBody,
@@ -244,9 +259,7 @@ abstract final class AppTheme {
           }),
           side: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return BorderSide(
-                color: AppColors.primary.withValues(alpha: 0.45),
-              );
+              return const BorderSide(color: AppColors.primary);
             }
             return const BorderSide(color: AppColors.border);
           }),
@@ -259,6 +272,24 @@ abstract final class AppTheme {
           ),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primarySoft,
+        disabledColor: AppColors.surfaceSubtle,
+        checkmarkColor: AppColors.primary,
+        labelStyle: const TextStyle(
+          fontFamily: AppColors.fontBody,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textPrimary,
+        ),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.border,
           ),
         ),
       ),
@@ -284,7 +315,6 @@ abstract final class AppTheme {
     );
   }
 
-  /// Retained as an alias so any caller referencing `AppTheme.light()`
-  /// receives the unified Obsidian & Soft Sage Mint theme.
-  static ThemeData light() => dark();
+  /// Alias for older callers; the app has a single light theme.
+  static ThemeData dark() => light();
 }

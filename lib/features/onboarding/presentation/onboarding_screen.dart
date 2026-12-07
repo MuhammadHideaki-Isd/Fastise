@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../shared/widgets/fastise_logo_mark.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_plan.dart';
 
@@ -11,11 +13,7 @@ import '../../fasting/domain/fasting_plan.dart';
 /// When [isReplay] is true (opened from Profile), finishing or skipping
 /// closes the route without modifying or resetting existing session history.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({
-    super.key,
-    this.isReplay = false,
-    this.onFinished,
-  });
+  const OnboardingScreen({super.key, this.isReplay = false, this.onFinished});
 
   final bool isReplay;
   final VoidCallback? onFinished;
@@ -152,28 +150,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       SizedBox(
                         width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _next,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isLastPage
-                                      ? (widget.isReplay
-                                            ? 'Done'
-                                            : 'Start using Fastise')
-                                      : 'Continue',
+                        child: TactileScale(
+                          child: FilledButton(
+                            onPressed: _next,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    isLastPage
+                                        ? (widget.isReplay
+                                              ? 'Done'
+                                              : 'Start using Fastise')
+                                        : 'Continue',
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                isLastPage
-                                    ? Icons.check_rounded
-                                    : Icons.arrow_forward_rounded,
-                                size: 19,
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Icon(
+                                  isLastPage
+                                      ? Icons.check_rounded
+                                      : Icons.arrow_forward_rounded,
+                                  size: 19,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -206,60 +206,29 @@ class _TimerGuideSlide extends StatelessWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: AppColors.borderHighlight),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0.0, 0.6, 1.0],
-                colors: [
-                  AppColors.surfaceTint(AppColors.primary, 0.18),
-                  AppColors.surfaceTint(AppColors.primary, 0.05),
-                  AppColors.surface,
-                ],
-              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(22),
               child: Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            'Step 1 · Track effortlessly',
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.primaryBright,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
+                  Text(
+                    'Step 1 of 3',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const FastiseLogoMark(size: 86, sweepProgress: 0.72),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: AppMotion.reduceMotion(context) ? 0.72 : 0.0,
+                      end: 0.72,
+                    ),
+                    duration: AppMotion.resolve(context, AppMotion.long),
+                    curve: AppMotion.standard,
+                    builder: (context, sweep, _) =>
+                        FastiseLogoMark(size: 86, sweepProgress: sweep),
+                  ),
                   const SizedBox(height: 18),
                   Text(
                     '16:00:00',
@@ -272,7 +241,7 @@ class _TimerGuideSlide extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Timestamp-accurate fasting ring',
+                    'Counts from your real start time',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.textSecondary,
@@ -284,7 +253,7 @@ class _TimerGuideSlide extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Track every fast with calm clarity',
+            'Start a fast with one tap',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontFamily: AppColors.fontDisplay,
               fontWeight: FontWeight.w700,
@@ -293,9 +262,8 @@ class _TimerGuideSlide extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Tap Start Fasting when your fast begins. Your progress is '
-            'calculated from the real start timestamp, so the timer stays '
-            'exact even if you close the app.',
+            'Tap Start Fasting when your fast begins. The timer counts from '
+            'that moment, so it stays right even if you close the app.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: AppColors.textSecondary,
               height: 1.52,
@@ -310,10 +278,9 @@ class _TimerGuideSlide extends StatelessWidget {
           const SizedBox(height: 10),
           const _GuideTipRow(
             icon: Icons.flag_outlined,
-            useWarmAccent: true,
-            title: 'You stay in charge',
+            title: 'No auto-stop',
             subtitle:
-                'Reaching your goal highlights the ring without auto-stopping.',
+                'At your target the ring changes color. You end the fast.',
           ),
         ],
       ),
@@ -338,40 +305,17 @@ class _InsightsPrivacySlide extends StatelessWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: AppColors.borderHighlight),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                stops: const [0.0, 0.55, 1.0],
-                colors: [
-                  AppColors.surfaceTint(AppColors.accentWarm, 0.16),
-                  AppColors.surfaceTint(AppColors.primary, 0.06),
-                  AppColors.surface,
-                ],
-              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentWarmSoft,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.accentWarm.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Text(
-                      'Step 2 · Rhythm & privacy',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.accentWarm,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Text(
+                    'Step 2 of 3',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -402,13 +346,13 @@ class _InsightsPrivacySlide extends StatelessWidget {
                                   color: i <= 2
                                       ? AppColors.primarySoft
                                       : (i == 3
-                                            ? AppColors.accentWarmSoft
+                                            ? AppColors.surface
                                             : AppColors.surfaceSubtle),
                                   border: Border.all(
                                     color: i <= 2
                                         ? AppColors.primary
                                         : (i == 3
-                                              ? AppColors.accentWarm
+                                              ? AppColors.primary
                                               : AppColors.border),
                                     width: 2,
                                   ),
@@ -447,7 +391,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Stored only on this device · Zero accounts',
+                            'Stored only on this device. No account.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w600,
@@ -463,7 +407,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Honest progress, privately yours',
+            'Your week and history',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontFamily: AppColors.fontDisplay,
               fontWeight: FontWeight.w700,
@@ -472,9 +416,8 @@ class _InsightsPrivacySlide extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Build steady consistency with your Weekly Rhythm strip, 7/30-day '
-            'Progress charts, and a clean History log—with no forced sign-in '
-            'or cloud tracking.',
+            'The week strip, 7 and 30 day charts, and History are built from '
+            'sessions you logged. No account, nothing leaves this device.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: AppColors.textSecondary,
               height: 1.52,
@@ -489,8 +432,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
           const SizedBox(height: 10),
           const _GuideTipRow(
             icon: Icons.health_and_safety_outlined,
-            useWarmAccent: true,
-            title: 'Simple companion, not medical advice',
+            title: 'Not medical advice',
             subtitle:
                 'Fastise tracks schedules. Consult a clinician if unsure.',
           ),
@@ -501,10 +443,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
 }
 
 class _PlanSetupSlide extends StatelessWidget {
-  const _PlanSetupSlide({
-    required this.selectedPlan,
-    required this.onSelect,
-  });
+  const _PlanSetupSlide({required this.selectedPlan, required this.onSelect});
 
   final FastingPlan selectedPlan;
   final ValueChanged<FastingPlan> onSelect;
@@ -520,21 +459,11 @@ class _PlanSetupSlide extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.35),
-                ),
-              ),
-              child: Text(
-                'Step 3 · Choose your starting schedule',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: AppColors.primaryBright,
-                  fontWeight: FontWeight.w700,
-                ),
+            child: Text(
+              'Step 3 of 3',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -578,7 +507,7 @@ class _PlanSetupSlide extends StatelessWidget {
                 const Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: AppColors.accentWarm,
+                  color: AppColors.textSecondary,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -620,20 +549,6 @@ class _CompactPlanOption extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? AppColors.surfaceElevated : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        gradient: selected
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.surfaceTint(
-                    AppColors.primary,
-                    0.18,
-                    AppColors.surfaceElevated,
-                  ),
-                  AppColors.surfaceElevated,
-                ],
-              )
-            : null,
         border: Border.all(
           color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
@@ -677,7 +592,9 @@ class _CompactPlanOption extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
+                    AnimatedContainer(
+                      duration: AppMotion.resolve(context, AppMotion.short),
+                      curve: AppMotion.standard,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
@@ -703,33 +620,11 @@ class _CompactPlanOption extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 11),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: SizedBox(
-                    height: 5,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          flex: plan.fastingHours,
-                          child: ColoredBox(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.primary.withValues(alpha: 0.55),
-                          ),
-                        ),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          flex: plan.eatingHours,
-                          child: ColoredBox(
-                            color: AppColors.accentWarm.withValues(
-                              alpha: selected ? 0.65 : 0.35,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                AnimatedSplitBar(
+                  primaryFlex: plan.fastingHours,
+                  secondaryFlex: plan.eatingHours,
+                  height: 5,
+                  gap: 3,
                 ),
               ],
             ),
@@ -745,21 +640,15 @@ class _GuideTipRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.useWarmAccent = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final bool useWarmAccent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = useWarmAccent ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = useWarmAccent
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -771,17 +660,6 @@ class _GuideTipRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: accentSoft,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: accent.withValues(alpha: 0.30)),
-            ),
-            child: Icon(icon, size: 18, color: accent),
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -7,9 +7,9 @@ import '../../../../shared/utils/formatters.dart';
 import '../../../fasting/domain/fasting_session.dart';
 import '../../../fasting/domain/fasting_stats.dart';
 
-/// Borderless Mon–Sun calendar strip wrapped in a [RepaintBoundary]:
-/// logged days render inside luminous filled badges (Soft Sage Mint for active,
-/// Warm Sand for target reached) with a tiny active indicator dot beneath Today.
+/// Borderless Mon–Sun calendar strip: finished fasting days are solid green,
+/// today's running session is outlined green, days without a session stay
+/// neutral numerals.
 class WeekStripCard extends StatelessWidget {
   const WeekStripCard({
     super.key,
@@ -54,20 +54,17 @@ class WeekStripCard extends StatelessWidget {
           isToday: isToday,
           progress: progress,
           reachedTarget: seconds >= targetSeconds,
+          isRunning: isToday && activeSession != null,
         ),
       );
     }
 
-    return RepaintBoundary(
-      child: Semantics(
-        label: 'Weekly rhythm, $loggedDays of 7 days active this week',
-        excludeSemantics: true,
-        child: SizedBox(
-          height: 66,
-          child: CustomPaint(
-            painter: _WeekStripPainter(entries: entries),
-          ),
-        ),
+    return Semantics(
+      label: 'Weekly rhythm, $loggedDays of 7 days active this week',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 62,
+        child: CustomPaint(painter: _WeekStripPainter(entries: entries)),
       ),
     );
   }
@@ -80,6 +77,7 @@ class _DayEntry {
     required this.isToday,
     required this.progress,
     required this.reachedTarget,
+    this.isRunning = false,
   });
 
   final String label;
@@ -87,6 +85,7 @@ class _DayEntry {
   final bool isToday;
   final double progress;
   final bool reachedTarget;
+  final bool isRunning;
 }
 
 class _WeekStripPainter extends CustomPainter {
@@ -99,13 +98,14 @@ class _WeekStripPainter extends CustomPainter {
     if (entries.isEmpty) return;
     final slotWidth = size.width / entries.length;
     final circleRadius = math.min(17.5, (slotWidth - 6) / 2);
-    final circleY = size.height - circleRadius - 6;
+    final circleY = size.height - circleRadius - 2;
 
     for (var i = 0; i < entries.length; i++) {
       final e = entries[i];
       final cx = slotWidth * i + slotWidth / 2;
       final center = Offset(cx, circleY);
 
+      // Weekday short label (Mon..Sun)
       final dayLabelPainter = TextPainter(
         text: TextSpan(
           text: e.label,
@@ -118,47 +118,46 @@ class _WeekStripPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: slotWidth);
-      dayLabelPainter.paint(
-        canvas,
-        Offset(cx - dayLabelPainter.width / 2, 0),
-      );
+      dayLabelPainter.paint(canvas, Offset(cx - dayLabelPainter.width / 2, 0));
 
-      final hasFilledBadge = e.reachedTarget || e.progress > 0;
+      // Green = fasting: a finished day is solid green, today's running
+      // session is a light green disc with a green outline, no session is
+      // neutral.
+      final isDone = e.progress > 0 && !e.isRunning;
+      final hasFilledBadge = isDone;
 
-      if (hasFilledBadge) {
-        final badgeColor = e.reachedTarget
-            ? AppColors.accentWarm
-            : AppColors.primary;
+      if (isDone) {
         canvas.drawCircle(
           center,
-          circleRadius + 1.5,
-          Paint()
-            ..color = badgeColor.withValues(alpha: 0.28)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.0,
+          circleRadius - 1,
+          Paint()..color = AppColors.primary,
+        );
+      } else if (e.isRunning) {
+        canvas.drawCircle(
+          center,
+          circleRadius - 1,
+          Paint()..color = AppColors.primarySoft,
         );
         canvas.drawCircle(
           center,
           circleRadius - 1,
-          Paint()..color = badgeColor,
+          Paint()
+            ..color = AppColors.primary
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
         );
       } else if (e.isToday) {
         canvas.drawCircle(
           center,
           circleRadius - 1,
-          Paint()..color = AppColors.surfaceElevated,
-        );
-        canvas.drawCircle(
-          center,
-          circleRadius - 1,
           Paint()
-            ..color = AppColors.primary.withValues(alpha: 0.72)
+            ..color = AppColors.borderHighlight
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.8,
+            ..strokeWidth = 1.5,
         );
       }
 
-      final numColor = hasFilledBadge
+      final numColor = isDone
           ? AppColors.onPrimary
           : (e.isToday ? AppColors.textPrimary : AppColors.textSecondary);
 
@@ -180,18 +179,6 @@ class _WeekStripPainter extends CustomPainter {
         canvas,
         Offset(cx - numPainter.width / 2, circleY - numPainter.height / 2),
       );
-
-      // Crisp micro indicator dot beneath Today
-      if (e.isToday) {
-        canvas.drawCircle(
-          Offset(cx, size.height - 1.5),
-          2.1,
-          Paint()
-            ..color = e.reachedTarget
-                ? AppColors.accentWarm
-                : AppColors.primaryBright,
-        );
-      }
     }
   }
 

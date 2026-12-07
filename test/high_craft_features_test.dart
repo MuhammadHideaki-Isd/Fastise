@@ -9,7 +9,7 @@ import 'package:fastise/features/fasting/domain/fasting_plan.dart';
 
 void main() {
   test('custom fasting plans round-trip through FastingPlan.byId and repo', () async {
-    final custom15 = FastingPlan.custom(15);
+    final custom15 = FastingPlan.custom(15)!;
     expect(custom15.id, 'custom-15');
     expect(custom15.name, '15:9');
     expect(custom15.fastingHours, 15);
@@ -106,6 +106,8 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Load sample data (Demo)'), 200);
+    await tester.ensureVisible(find.text('Load sample data (Demo)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Load sample data (Demo)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Load demo'));

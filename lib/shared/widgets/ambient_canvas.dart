@@ -106,11 +106,11 @@ class BeveledCard extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [rimTop, rimBottom],
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: AppColors.shadow,
+            blurRadius: 14,
+            offset: Offset(0, 4),
           ),
         ],
       ),

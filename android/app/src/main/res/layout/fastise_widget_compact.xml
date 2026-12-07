@@ -35,7 +35,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="Start Day 1"
-            android:textColor="#F2F5F3"
+            android:textColor="#14302A"
             android:textSize="10.5sp" />
     </LinearLayout>
 
@@ -56,7 +56,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:textColor="#82D4B2"
+        android:textColor="#1F6B4F"
         android:textSize="15sp"
         android:textStyle="bold"
         android:visibility="gone" />
@@ -71,7 +71,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:text="Ready to fast?"
-        android:textColor="#F2F5F3"
+        android:textColor="#14302A"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -84,6 +84,6 @@
         android:gravity="center"
         android:maxLines="1"
         android:text="16:8"
-        android:textColor="#9AA69F"
+        android:textColor="#576962"
         android:textSize="10.5sp" />
 </LinearLayout>
