@@ -112,7 +112,8 @@ double minTargetKg(double heightCm) {
 }
 
 String? validateHeight(double? cm) {
-  if (cm == null) return 'Enter your height in cm.';
+  // NaN/Infinity (e.g. typed "NaN") would pass the range check below.
+  if (cm == null || !cm.isFinite) return 'Enter your height in cm.';
   if (cm < minHeightCm || cm > maxHeightCm) {
     return 'Enter a height between ${minHeightCm.round()} and '
         '${maxHeightCm.round()} cm.';
@@ -121,7 +122,7 @@ String? validateHeight(double? cm) {
 }
 
 String? validateWeight(double? kg) {
-  if (kg == null) return 'Enter a weight in kg.';
+  if (kg == null || !kg.isFinite) return 'Enter a weight in kg.';
   if (kg < minWeightKg || kg > maxWeightKg) {
     return 'Enter a weight between ${minWeightKg.round()} and '
         '${maxWeightKg.round()} kg.';

@@ -250,7 +250,10 @@ class _AppShellState extends State<AppShell>
     final confirmed = await showConfirmationDialog(
       context,
       title: 'End this fast?',
-      message: 'Your session will be saved with its actual duration.',
+      message: controller.activeRunsTooLong
+          ? 'This fast ran over 24 hours, so it is saved as 24 hours. '
+                'You can correct the end time in History.'
+          : 'Your session will be saved with its actual duration.',
       confirmLabel: 'End session',
       cancelLabel: 'Keep fasting',
     );

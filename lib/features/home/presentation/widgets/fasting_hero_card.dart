@@ -12,6 +12,7 @@ import '../../../../shared/widgets/confirmation_dialog.dart';
 import '../../../../shared/widgets/motion_primitives.dart';
 import '../../../fasting/application/fasting_controller.dart';
 import '../../../fasting/application/fasting_scope.dart';
+import '../../../fasting/domain/session_edit.dart';
 import '../../../fasting/presentation/session_summary_screen.dart';
 
 /// Open-canvas Withings+ inspired Bokeh Constellation Hero Dial:
@@ -109,7 +110,10 @@ class _FastingHeroCardState extends State<FastingHeroCard>
     final confirmed = await showConfirmationDialog(
       context,
       title: 'End this fast?',
-      message: 'Your session will be saved with its actual duration.',
+      message: controller.activeRunsTooLong
+          ? 'This fast ran over 24 hours, so it is saved as 24 hours. '
+                'You can correct the end time in History.'
+          : 'Your session will be saved with its actual duration.',
       confirmLabel: 'End session',
       cancelLabel: 'Keep fasting',
     );
@@ -135,6 +139,15 @@ class _FastingHeroCardState extends State<FastingHeroCard>
     if (confirmed && mounted) controller.cancelFasting();
   }
 
+  /// Tells the user why a start-time shift was refused (e.g. it would
+  /// overlap a fast in History). Nothing changes in that case.
+  void _showEditError(SessionEditError? error) {
+    if (error == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error.message)));
+  }
+
   Future<void> _adjustStartTime(FastingController controller) async {
     final active = controller.activeSession;
     if (active == null) return;
@@ -158,8 +171,9 @@ class _FastingHeroCardState extends State<FastingHeroCard>
 
         void shiftBy(Duration delta) {
           final base = controller.activeSession?.startAt ?? currentStart;
-          controller.adjustActiveStartTime(base.add(delta));
+          final error = controller.adjustActiveStartTime(base.add(delta));
           Navigator.of(sheetContext).pop();
+          _showEditError(error);
         }
 
         Future<void> pickExactTime() async {
@@ -178,8 +192,9 @@ class _FastingHeroCardState extends State<FastingHeroCard>
           if (candidate.isAfter(now)) {
             candidate = candidate.subtract(const Duration(days: 1));
           }
-          controller.adjustActiveStartTime(candidate);
+          final error = controller.adjustActiveStartTime(candidate);
           Navigator.of(sheetContext).pop();
+          _showEditError(error);
         }
 
         return SafeArea(

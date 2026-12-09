@@ -111,7 +111,7 @@ class FastingController extends ChangeNotifier {
     final useDusk = dusk != null && duskMinutes > 0;
     _active = FastingSession(
       id: start.microsecondsSinceEpoch.toString(),
-      planId: useDusk ? 'dawn-to-dusk' : plan.id,
+      planId: useDusk ? FastingSession.dawnToDuskPlanId : plan.id,
       planNameSnapshot: useDusk ? dusk.name : plan.name,
       startAt: start,
       plannedDurationMinutes: useDusk ? duskMinutes : plan.fastingHours * 60,
@@ -121,34 +121,41 @@ class FastingController extends ChangeNotifier {
     return _active;
   }
 
-  /// Adjusts the start timestamp of the currently running session (clamped
-  /// between 24 hours ago and [now]).
-  void adjustActiveStartTime(DateTime newStartAt) {
+  /// Quick start-time shift from the Home card. The time is first clamped
+  /// between 24 hours ago and [now], then goes through [editActiveStart], so
+  /// it follows the same rules (no overlap) and marks the session as edited.
+  /// Returns why it was refused, or null when applied (or nothing changed).
+  SessionEditError? adjustActiveStartTime(DateTime newStartAt) {
     final active = _active;
-    if (active == null) return;
+    if (active == null) return null;
     final current = now();
-    final earliest = current.subtract(const Duration(hours: 24));
+    final earliest = current.subtract(maxSessionLength);
     var clamped = newStartAt;
     if (clamped.isAfter(current)) clamped = current;
     if (clamped.isBefore(earliest)) clamped = earliest;
-    if (clamped.isAtSameMomentAs(active.startAt)) return;
+    if (clamped.isAtSameMomentAs(active.startAt)) return null;
+    return editActiveStart(clamped);
+  }
 
-    _active = FastingSession(
-      id: active.id,
-      planId: active.planId,
-      planNameSnapshot: active.planNameSnapshot,
-      startAt: clamped,
-      plannedDurationMinutes: active.plannedDurationMinutes,
-    );
-    unawaited(_repo?.saveActive(_active));
-    notifyListeners();
+  /// True when the running fast is longer than a session may be (someone
+  /// forgot to end it). [endFasting] then saves it as 24 hours.
+  bool get activeRunsTooLong {
+    final active = _active;
+    return active != null && active.elapsed(now()) > maxSessionLength;
   }
 
   /// Completes the active session and returns it, or null if none is active.
   FastingSession? endFasting() {
     final active = _active;
     if (active == null) return null;
-    final done = active.complete(now());
+    // A fast left running for days is saved as the 24-hour maximum and
+    // marked as edited, so history stays within the edit rules and the
+    // user can correct the end time later.
+    final done = activeRunsTooLong
+        ? active
+              .complete(active.startAt.add(maxSessionLength))
+              .withTimes(start: active.startAt)
+        : active.complete(now());
     _completed.insert(0, done);
     _active = null;
     // History first, then clear active: a crash in between never loses it.
@@ -176,6 +183,11 @@ class FastingController extends ChangeNotifier {
     final baseDay = DateTime(current.year, current.month, current.day);
     const durationsMinutes = [985, 960, 1010, 940, 1085, 975];
     final demoSessions = <FastingSession>[];
+    final realSessions = [
+      for (final s in _completed)
+        if (!s.id.startsWith('demo-')) s,
+      ?_active,
+    ];
 
     for (var i = 0; i < durationsMinutes.length; i++) {
       final daysAgo = i + 1;
@@ -188,6 +200,14 @@ class FastingController extends ChangeNotifier {
       );
       final mins = durationsMinutes[i];
       final end = start.add(Duration(minutes: mins));
+      // Never put a demo fast on top of a real one (or in the future).
+      final clash = validateSessionTimes(
+        start: start,
+        end: end,
+        now: current,
+        others: realSessions,
+      );
+      if (clash != null) continue;
       demoSessions.add(
         FastingSession(
           id: 'demo-${start.millisecondsSinceEpoch}',
