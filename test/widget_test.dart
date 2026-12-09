@@ -15,7 +15,7 @@ void main() {
     await tester.pumpWidget(_app());
 
     expect(find.text('Not fasting'), findsOneWidget);
-    expect(find.text('00:00:00'), findsOneWidget);
+    expect(find.text('16 h'), findsOneWidget);
     expect(find.text('Start Fasting'), findsOneWidget);
     expect(find.text('16:8'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('No sessions yet'), 200);
@@ -51,7 +51,7 @@ void main() {
   testWidgets('choosing a plan updates the home dashboard', (tester) async {
     final controller = FastingController();
     await tester.pumpWidget(_app(controller));
-    expect(find.text('Target 16 h'), findsOneWidget);
+    expect(find.text('16 h'), findsOneWidget);
 
     await tester.ensureVisible(find.text('16:8'));
     await tester.pump();
@@ -70,7 +70,13 @@ void main() {
 
     expect(controller.selectedPlan.id, '18-6');
     expect(find.text('18:6'), findsOneWidget);
-    expect(find.text('Target 18 h'), findsOneWidget);
+    // The hero card is above the scrolled-to plan card; scroll back up.
+    await tester.scrollUntilVisible(
+      find.text('18 h'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('18 h'), findsOneWidget);
   });
 
   test('presets are the four blueprint plans', () {

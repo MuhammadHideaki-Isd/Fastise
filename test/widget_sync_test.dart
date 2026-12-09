@@ -29,10 +29,7 @@ void main() {
       c.endFasting();
 
       // On Nov 27 morning (no fast started yet on Nov 27), streak is 2 days.
-      expect(
-        currentStreakDays(c.sessions, DateTime(2026, 11, 27, 9)),
-        2,
-      );
+      expect(currentStreakDays(c.sessions, DateTime(2026, 11, 27, 9)), 2);
 
       // Starting a fast on Nov 27 extends streak to 3 days.
       clock = DateTime(2026, 11, 27, 10);
@@ -103,7 +100,9 @@ void main() {
       final controller = FastingController(clock: () => clock);
       final sync = HomeWidgetSync(channel: channel);
 
-      await tester.pumpWidget(FastiseApp(controller: controller, widgetSync: sync));
+      await tester.pumpWidget(
+        FastiseApp(controller: controller, widgetSync: sync),
+      );
       expect(calls, hasLength(1));
       expect(calls.last.method, 'updateWidget');
       expect((calls.last.arguments as Map)['mood'], 'idle');
@@ -122,12 +121,17 @@ void main() {
   testWidgets('Profile shows Home screen widget preview and Add button', (
     tester,
   ) async {
-    final controller = FastingController(clock: () => DateTime(2026, 11, 27, 9));
+    final controller = FastingController(
+      clock: () => DateTime(2026, 11, 27, 9),
+    );
     await tester.pumpWidget(FastiseApp(controller: controller));
     await tester.tap(find.text('Profile'));
     await tester.pump();
 
-    await tester.scrollUntilVisible(find.text('Add widget to Home screen'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Add widget to Home screen'),
+      200,
+    );
     expect(find.text('HOME SCREEN WIDGET'), findsOneWidget);
     expect(find.text('Ready to fast?'), findsOneWidget);
 

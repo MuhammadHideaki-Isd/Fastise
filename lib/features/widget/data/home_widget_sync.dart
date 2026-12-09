@@ -60,7 +60,9 @@ class WidgetSnapshot {
       final pct = (active.progress(now) * 100).round().clamp(0, 100);
       return WidgetSnapshot(
         mood: reached ? WidgetMood.targetReached : WidgetMood.fasting,
-        headline: reached ? 'Goal reached!' : 'Fasting · ${active.planNameSnapshot}',
+        headline: reached
+            ? 'Goal reached!'
+            : 'Fasting · ${active.planNameSnapshot}',
         subtext: reached
             ? 'End whenever you feel ready'
             : 'Target ${formatWhen(active.targetEndAt, now)}',

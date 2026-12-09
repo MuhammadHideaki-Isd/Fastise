@@ -1,32 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/fastise_logo_mark.dart';
-import '../../../shared/widgets/stat_card.dart';
+import '../../../shared/widgets/fasty_mascot.dart';
+import '../../../shared/widgets/motion_primitives.dart';
+import '../../fasting/application/fasting_controller.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_stats.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
-import '../../fasting/presentation/session_history_tile.dart';
+import '../../fasting/presentation/session_summary_screen.dart';
+import '../../insights/application/insights_service.dart';
+import '../../insights/presentation/month_screen.dart';
+import '../../insights/presentation/weight_screen.dart';
+import '../../ramadan/application/ramadan_service.dart';
+import '../../widget/data/home_widget_sync.dart';
 import 'widgets/fasting_hero_card.dart';
-import 'widgets/week_strip_card.dart';
+import 'widgets/ramadan_card.dart';
+import 'widgets/water_tracker_card.dart';
+import 'widgets/withings_metric_cards.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onProfileTap,
     this.onProgressTap,
+    this.onHistoryTap,
   });
 
   final VoidCallback onProfileTap;
   final VoidCallback? onProgressTap;
-
-  static String _greeting(int hour) {
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
+  final VoidCallback? onHistoryTap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -43,31 +52,320 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openPlanSelection() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const PlanSelectionScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const PlanSelectionScreen()),
     );
-    if (mounted && _scrollController.hasClients && _scrollController.offset > 0) {
+    if (mounted &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
       _scrollController.jumpTo(0);
     }
+  }
+
+  Future<void> _openWeight() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const WeightScreen()));
+  }
+
+  Future<void> _openMonthOverview() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MonthScreen()));
+  }
+
+  Future<void> _showFocusInfoSheet() async {
+    final reduceMotion = AppMotion.reduceMotion(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: AnimationStyle(
+        duration: reduceMotion ? Duration.zero : AppMotion.medium,
+        reverseDuration: reduceMotion ? Duration.zero : AppMotion.short,
+        curve: AppMotion.standard,
+        reverseCurve: AppMotion.exit,
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'About Fasting Focus',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontFamily: AppColors.fontDisplay,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Each particle around your constellation ring represents '
+                  'progress across your selected fasting window. Tap the ring '
+                  'anytime to send a ripple wave across the constellation.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Your timer always calculates elapsed time from your real '
+                  'start timestamp — even if your phone restarts — and all '
+                  'records stay 100% private on this device.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.48,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showQuickLogSheet(
+    FastingController controller,
+    InsightsService? insights,
+  ) async {
+    final reduceMotion = AppMotion.reduceMotion(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: AnimationStyle(
+        duration: reduceMotion ? Duration.zero : AppMotion.medium,
+        reverseDuration: reduceMotion ? Duration.zero : AppMotion.short,
+        curve: AppMotion.standard,
+        reverseCurve: AppMotion.exit,
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final fasting = controller.isFasting;
+        final plan = controller.selectedPlan;
+
+        Widget quickTile({
+          required IconData icon,
+          required String title,
+          required String subtitle,
+          required VoidCallback onTap,
+          Color accent = AppColors.primary,
+          Color accentSoft = AppColors.primarySoft,
+        }) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: accentSoft,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.30),
+                            ),
+                          ),
+                          child: Icon(icon, size: 17, color: accent),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontFamily: AppColors.fontDisplay,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Quick actions',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontFamily: AppColors.fontDisplay,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Log a measurement or adjust your schedule.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                quickTile(
+                  icon: fasting
+                      ? Icons.stop_circle_outlined
+                      : Icons.play_circle_outline_rounded,
+                  title: fasting ? 'End active fast' : 'Start a new fast',
+                  subtitle: fasting
+                      ? 'Save your current session to history'
+                      : 'Begin a ${plan.name} session right now',
+                  accent: fasting ? AppColors.accentWarm : AppColors.primary,
+                  accentSoft: fasting
+                      ? AppColors.accentWarmSoft
+                      : AppColors.primarySoft,
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    if (!fasting) {
+                      controller.startFasting();
+                      return;
+                    }
+                    final confirmed = await showConfirmationDialog(
+                      context,
+                      title: 'End this fast?',
+                      message: controller.activeRunsTooLong
+                          ? 'This fast ran over 24 hours, so it is saved as '
+                                '24 hours. You can correct the end time in '
+                                'History.'
+                          : 'Your session will be saved with its actual '
+                                'duration.',
+                      confirmLabel: 'End session',
+                      cancelLabel: 'Keep fasting',
+                    );
+                    if (!confirmed || !mounted) return;
+                    final done = controller.endFasting();
+                    if (done == null) return;
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SessionSummaryScreen(session: done),
+                      ),
+                    );
+                  },
+                ),
+                quickTile(
+                  icon: Icons.water_drop_outlined,
+                  title: 'Add +250 ml hydration',
+                  subtitle:
+                      'Today: ${controller.todayWaterMl} / ${FastingController.dailyWaterGoalMl} ml',
+                  onTap: () {
+                    controller.addWater(250);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                quickTile(
+                  icon: Icons.schedule_rounded,
+                  title: 'Switch fasting schedule',
+                  subtitle:
+                      'Current plan: ${plan.name} (${plan.fastingHours}h fast)',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openPlanSelection();
+                  },
+                ),
+                if (insights != null && insights.weightEnabled)
+                  quickTile(
+                    icon: Icons.monitor_weight_outlined,
+                    title: 'Log body weight',
+                    subtitle: insights.latest == null
+                        ? 'Record your first entry'
+                        : 'Latest: ${insights.latest!.kg.toStringAsFixed(1)} kg',
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _openWeight();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final controller = FastingScope.of(context);
+    final insights = InsightsScope.maybeOf(context);
+    final ramadan = RamadanScope.maybeOf(context);
     final plan = controller.selectedPlan;
     final recent = controller.sessions.take(3).toList();
     final now = controller.now();
     final weekStart = startOfWeek(now);
     final weekSessions = sessionsSince(controller.sessions, weekStart);
     final weekStats = statsFor(weekSessions);
-    final activeDaysThisWeek = dailyTotals(
-      weekSessions,
-      now,
-      now.difference(weekStart).inDays + 1,
-    ).where((d) => d.total > Duration.zero).length;
-    final dateText = formatDate(now, full: true);
+    final isFasting = controller.isFasting;
+    final reached =
+        isFasting && controller.activeSession!.reachedTarget(now);
+    final showWeight = insights != null && insights.weightEnabled;
+    final ramadanActive =
+        ramadan != null &&
+        ramadan.city != null &&
+        ramadan.settings.ramadanMode;
+    final snapshot = WidgetSnapshot.fromController(controller);
+    final waterCups = (controller.todayWaterMl / 250).floor().clamp(0, 8);
+    final dateLabel = formatDate(now, full: true);
+    final progressPct = isFasting
+        ? (controller.activeSession!.progress(now).clamp(0.0, 1.0) * 100)
+              .round()
+        : 0;
+
+    final String shortStatus;
+    if (reached) {
+      shortStatus = 'Goal · 100%';
+    } else if (isFasting) {
+      shortStatus = 'Live · $progressPct%';
+    } else if (weekStats.count > 0) {
+      final wkHours = (weekStats.total.inMinutes / 60).toStringAsFixed(1);
+      shortStatus = '${weekStats.count}x · ${wkHours}h wk';
+    } else {
+      shortStatus = 'Ready · ${plan.fastingHours}h';
+    }
 
     return SafeArea(
       bottom: false,
@@ -77,377 +375,389 @@ class _HomeScreenState extends State<HomeScreen> {
           constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
             controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 26),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header modeled after Screen 1 (Avatar + Greeting + Circular Action)
+                // 1. Top Utility Row: Avatar + Date Capsule (left) · (+) and Calendar (right)
                 Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceElevated,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.42),
-                          width: 1.4,
-                        ),
-                      ),
-                      child: const Center(
-                        child: FastiseLogoMark(
-                          size: 24,
-                          showBadgeContainer: false,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            dateText,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
+                    TactileScale(
+                      pressedScale: 0.92,
+                      child: Tooltip(
+                        message: 'Open profile',
+                        child: Material(
+                          color: AppColors.primarySoft,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: widget.onProfileTap,
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.borderHighlight,
+                                  width: 1.2,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: FastyMascot(
+                                mood: snapshot.mood,
+                                size: 27,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 1),
-                          Text(
-                            HomeScreen._greeting(now.hour),
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontFamily: AppColors.fontDisplay,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    IconButton(
-                      tooltip: 'Open profile',
-                      onPressed: widget.onProfileTap,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        backgroundColor: AppColors.surfaceElevated,
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.borderHighlight),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TactileScale(
+                          pressedScale: 0.96,
+                          child: Material(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(999),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: _openMonthOverview,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          color: isFasting
+                                              ? AppColors.primary
+                                              : AppColors.accentWarm,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 7),
+                                      Text(
+                                        dateLabel,
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              color: AppColors.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                      icon: Badge(
-                        isLabelVisible: controller.isFasting,
-                        backgroundColor: AppColors.primary,
-                        smallSize: 7,
-                        child: const Icon(Icons.person_outline_rounded, size: 21),
+                    ),
+                    const SizedBox(width: 8),
+                    TactileScale(
+                      child: SizedBox(
+                        width: 38,
+                        height: 38,
+                        child: IconButton(
+                          tooltip: 'Quick log',
+                          padding: EdgeInsets.zero,
+                          onPressed: () =>
+                              _showQuickLogSheet(controller, insights),
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TactileScale(
+                      child: SizedBox(
+                        width: 38,
+                        height: 38,
+                        child: IconButton(
+                          tooltip: 'Monthly overview',
+                          padding: EdgeInsets.zero,
+                          onPressed: _openMonthOverview,
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          icon: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 16,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                // Borderless top Week Calendar Strip (modeled after Screen 2 top)
-                WeekStripCard(
-                  now: now,
-                  sessions: controller.sessions,
-                  activeSession: controller.activeSession,
-                  targetHours: plan.fastingHours,
-                ),
-                const SizedBox(height: 14),
-                // Centerpiece Ring + 3 Equalizer Metric Bars + Pill CTA (Screen 2)
-                const FastingHeroCard(),
-                const SizedBox(height: 16),
-                // Dual Split Highlight Cards (modeled after Screen 3 right)
+                const SizedBox(height: 8),
+
+                // 2. Editorial Display Headline ("Measure") + Plan Pill ("[16:8 ⌄]")
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: _HighlightFeatureCard(
-                        streakLabel: 'Active Plan',
-                        streakValue: plan.name,
-                        cardTitle: "Today's\nPlan",
-                        actionLabel: 'Edit Plan',
-                        icon: Icons.schedule_rounded,
-                        accent: AppColors.primary,
-                        accentDark: AppColors.primaryDark,
-                        onTap: _openPlanSelection,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _HighlightFeatureCard(
-                        streakLabel: 'Weekly Rhythm',
-                        streakValue: '$activeDaysThisWeek active d',
-                        cardTitle: 'Weekly\nSummary',
-                        actionLabel: 'Daily Stats',
-                        icon: Icons.insights_rounded,
-                        accent: AppColors.accentWarm,
-                        accentDark: const Color(0xFFB89260),
-                        onTap: widget.onProgressTap ?? widget.onProfileTap,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const _SectionLabel('THIS WEEK'),
-                const SizedBox(height: 10),
-                // 3-Column Bento Stat Triad (modeled after Screen 1 left)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-                    final threeCol =
-                        constraints.maxWidth >= 300 && textScale <= 1.3;
-                    final sessionsCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.local_fire_department_outlined,
-                      value: '${weekStats.count}',
-                      label: 'Sessions',
-                      sublabel: 'this week',
-                    );
-                    final avgCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.timelapse_rounded,
-                      value: weekStats.average == null
-                          ? '—'
-                          : formatDuration(weekStats.average!),
-                      label: 'Avg. duration',
-                      sublabel: 'per fast',
-                      useWarmAccent: true,
-                    );
-                    final totalCard = StatCard(
-                      compact: threeCol,
-                      icon: Icons.schedule_rounded,
-                      value:
-                          '${(weekStats.total.inMinutes / 60).toStringAsFixed(1)} h',
-                      label: 'Total',
-                      sublabel: 'logged',
-                    );
-
-                    if (threeCol) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: sessionsCard),
-                          const SizedBox(width: 10),
-                          Expanded(child: avgCard),
-                          const SizedBox(width: 10),
-                          Expanded(child: totalCard),
-                        ],
-                      );
-                    }
-                    return Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: sessionsCard),
-                            const SizedBox(width: 10),
-                            Expanded(child: avgCard),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        totalCard,
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                const _SectionLabel('RECENT ACTIVITY'),
-                const SizedBox(height: 10),
-                if (recent.isEmpty)
-                  const EmptyState(
-                    icon: Icons.history_rounded,
-                    title: 'No sessions yet',
-                    message: 'Completed fasts will appear here.',
-                  )
-                else
-                  for (final s in recent) ...[
-                    SessionHistoryTile(session: s, showDate: true),
-                    const SizedBox(height: 10),
-                  ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Nested streak + colored highlight card modeled after the PulseUp Fitness
-/// "Training Streak / Today's Training" & "Nutrition Streak / Today's Nutrition"
-/// cards on the right screen of the reference image.
-class _HighlightFeatureCard extends StatelessWidget {
-  const _HighlightFeatureCard({
-    required this.streakLabel,
-    required this.streakValue,
-    required this.cardTitle,
-    required this.actionLabel,
-    required this.icon,
-    required this.accent,
-    required this.accentDark,
-    required this.onTap,
-  });
-
-  final String streakLabel;
-  final String streakValue;
-  final String cardTitle;
-  final String actionLabel;
-  final IconData icon;
-  final Color accent;
-  final Color accentDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        streakLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
+                      child: StaggeredEntrance(
+                        resetKey: isFasting,
+                        offset: const Offset(0, 6),
+                        duration: AppMotion.short,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            isFasting ? 'Fasting' : 'Not fasting',
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontFamily: AppColors.fontDisplay,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.0,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                streakValue,
-                                style: textTheme.titleSmall?.copyWith(
-                                  fontFamily: AppColors.fontDisplay,
-                                  fontWeight: FontWeight.w700,
+                    ),
+                    const SizedBox(width: 10),
+                    TactileScale(
+                      pressedScale: 0.94,
+                      child: Material(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: _openPlanSelection,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: AppColors.border),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: AppColors.shadow,
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  plan.name,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontFamily: AppColors.fontDisplay,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 18,
                                   color: AppColors.textPrimary,
                                 ),
-                              ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 17,
-                            height: 17,
-                            decoration: BoxDecoration(
-                              color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                // 3. Outlined "[Fastise+]" Badge + Short Focus Label + Micro Abbreviation + (i)
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: AppColors.textPrimary,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Text(
+                        ramadanActive ? 'Ramadan' : 'Fastise+',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontFamily: AppColors.fontDisplay,
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        shortStatus,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontFamily: AppColors.fontDisplay,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TactileScale(
+                      child: Tooltip(
+                        message: 'About Fasting Focus',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _showFocusInfoSheet,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: const BoxDecoration(
+                              color: AppColors.textPrimary,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 11,
-                              color: AppColors.onPrimary,
+                            alignment: Alignment.center,
+                            child: Text(
+                              'i',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontFamily: AppColors.fontDisplay,
+                                color: AppColors.surfaceElevated,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+
+                // 4. Open-Canvas Bokeh Constellation Hero Dial
+                const FastingHeroCard(),
+                const RamadanCard(),
+                const SizedBox(height: 22),
+
+                // 5. "Following" 3-Column Soft-Tinted Bento Row (Activity / Body / Heart)
+                Text(
+                  'Following',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                // Colored inner card with soft gradient + bottom frosted action pill
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [accent, accentDark],
+                const SizedBox(height: 10),
+                WithingsFollowingRow(
+                  streakDays: snapshot.streakDays,
+                  weeklyAverage: weekStats.average,
+                  waterCups: waterCups,
+                  totalWaterCups: 8,
+                  onStreakTap: widget.onProgressTap,
+                  onAverageTap: widget.onProgressTap,
+                  onWaterTap: () {
+                    unawaited(HapticFeedback.selectionClick());
+                    controller.addWater(250);
+                  },
+                ),
+                const SizedBox(height: 24),
+
+                // 6. Detailed Withings Sparkline Cards ("MEASUREMENTS")
+                const WithingsSectionLabel(title: 'MEASUREMENTS'),
+                const SizedBox(height: 10),
+                StaggeredEntrance(
+                  index: 2,
+                  child: WithingsWeeklyCard(
+                    now: now,
+                    weekStart: weekStart,
+                    sessions: controller.sessions,
+                    activeSession: controller.activeSession,
+                    average: weekStats.average,
+                    weekFasts: weekStats.count,
+                    totalHours: weekStats.total.inMinutes / 60,
+                    targetHours: plan.fastingHours,
+                    onDetails: widget.onProgressTap,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                StaggeredEntrance(
+                  index: 3,
+                  child: WaterTrackerCard(
+                    waterMl: controller.todayWaterMl,
+                    goalMl: FastingController.dailyWaterGoalMl,
+                    onAdd: controller.addWater,
+                  ),
+                ),
+                if (showWeight) ...[
+                  const SizedBox(height: 12),
+                  StaggeredEntrance(
+                    index: 4,
+                    child: WithingsWeightCard(
+                      entries: insights.entries,
+                      targetKg: insights.targetKg,
+                      onTap: _openWeight,
                     ),
                   ),
+                ],
+                const SizedBox(height: 24),
+
+                // 7. Chronological Measurement Timeline ("Recent")
+                StaggeredEntrance(
+                  index: 4,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              cardTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleSmall?.copyWith(
-                                fontFamily: AppColors.fontDisplay,
-                                color: AppColors.onPrimary,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            icon,
-                            size: 18,
-                            color: AppColors.onPrimary.withValues(alpha: 0.78),
-                          ),
-                        ],
+                      WithingsSectionLabel(
+                        title: 'Recent',
+                        uppercase: false,
+                        trailingLabel:
+                            recent.isNotEmpty && widget.onHistoryTap != null
+                            ? 'See all'
+                            : null,
+                        onTrailingTap: widget.onHistoryTap,
                       ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.24),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                actionLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: AppColors.onPrimary,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFF2F5F3),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_outward_rounded,
-                                size: 13,
-                                color: AppColors.onPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const SizedBox(height: 10),
+                      if (recent.isEmpty)
+                        EmptyState(
+                          icon: Icons.history_rounded,
+                          title: 'No sessions yet',
+                          message: isFasting
+                              ? 'When you end this fast, it is listed here with its '
+                                    'start and end time.'
+                              : 'Start a fast when it begins and end it when you '
+                                    'eat. Each finished fast is listed here.',
+                          actionLabel: isFasting
+                              ? null
+                              : 'Start your first fast',
+                          onAction: isFasting ? null : controller.startFasting,
+                        )
+                      else
+                        WithingsRecentTimelineCard(sessions: recent),
                     ],
                   ),
                 ),
@@ -455,24 +765,6 @@ class _HighlightFeatureCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: AppColors.textSecondary,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.2,
       ),
     );
   }
