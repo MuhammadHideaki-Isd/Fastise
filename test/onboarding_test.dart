@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fastise/app/app.dart';
 import 'package:fastise/features/fasting/application/fasting_controller.dart';
 import 'package:fastise/features/fasting/data/fasting_repository.dart';
+import 'package:fastise/features/insights/application/insights_service.dart';
 
 void main() {
   test('onboarding completion persists and survives restart', () async {
@@ -197,6 +198,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(tester.takeException(), isNull, reason: 'Slide 3 overflowed');
 
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('optional weight step saves height and target on first launch', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    final controller = FastingController(repository: FastingRepository(prefs!));
+    final insights = InsightsService(prefs: prefs);
+
+    await tester.pumpWidget(
+      FastiseApp(
+        controller: controller,
+        insights: insights,
+        showLaunchFlow: true,
+        splashDuration: const Duration(milliseconds: 100),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+    expect(find.text('Weight target (optional)'), findsOneWidget);
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    // Off by default: no fields until the switch is turned on.
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(0), '170');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      '40',
+    ); // below BMI 18.5
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(find.text('Weight target (optional)'), findsOneWidget);
+    expect(find.textContaining('accepts targets from'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), '65');
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Pick a fasting plan'), findsOneWidget);
+
+    await tester.tap(find.text('Start using Fastise'));
+    await tester.runAsync(() => pumpEventQueue());
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(insights.weightEnabled, isTrue);
+    expect(insights.heightCm, 170);
+    expect(insights.targetKg, 65);
+
+    await tester.runAsync(() => pumpEventQueue());
     await tester.pumpWidget(const SizedBox());
   });
 }

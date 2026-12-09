@@ -6,6 +6,8 @@ import '../../../shared/widgets/fastise_logo_mark.dart';
 import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_plan.dart';
+import '../../insights/application/insights_service.dart';
+import '../../insights/domain/insights.dart';
 
 /// Concise 3-step first-time user guide introducing Fastise's timestamp
 /// timer, local-first privacy, and initial fasting schedule selection.
@@ -27,16 +29,64 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
   FastingPlan? _draftPlan;
 
-  static const _totalPages = 3;
+  // Optional weight step (only when the insights service is available).
+  bool _weightOn = false;
+  final _height = TextEditingController();
+  final _target = TextEditingController();
+  String? _heightError;
+  String? _targetError;
+
+  static const _weightPage = 2;
 
   @override
   void dispose() {
     _pageController.dispose();
+    _height.dispose();
+    _target.dispose();
     super.dispose();
   }
 
-  void _finish({required bool applyPlan}) {
+  double? _num(String t) => double.tryParse(t.trim().replaceAll(',', '.'));
+
+  /// Validates the weight step. Empty fields are fine: tracking just turns
+  /// on without a height or target.
+  bool _validateWeight() {
+    String? h, t;
+    final hasHeight = _height.text.trim().isNotEmpty;
+    final hasTarget = _target.text.trim().isNotEmpty;
+    if (hasHeight) h = validateHeight(_num(_height.text) ?? double.nan);
+    if (hasTarget) {
+      final height = _num(_height.text);
+      if (!hasHeight) {
+        h = 'Add your height to set a target.';
+      } else if (h == null && height != null) {
+        t = validateTarget(_num(_target.text) ?? double.nan, height);
+      }
+    }
+    setState(() {
+      _heightError = h;
+      _targetError = t;
+    });
+    return h == null && t == null;
+  }
+
+  Future<void> _saveWeight(InsightsService insights) async {
+    await insights.setWeightEnabled(true);
+    final h = _num(_height.text);
+    if (_height.text.trim().isNotEmpty && h != null)
+      await insights.setHeight(h);
+    final t = _num(_target.text);
+    if (_target.text.trim().isNotEmpty && t != null)
+      await insights.setTarget(t);
+  }
+
+  Future<void> _finish({required bool applyPlan}) async {
     final controller = FastingScope.of(context);
+    final insights = InsightsScope.maybeOf(context);
+    if (applyPlan && _weightOn && insights != null) {
+      await _saveWeight(insights);
+      if (!mounted) return;
+    }
     if (applyPlan && _draftPlan != null) {
       controller.selectPlan(_draftPlan!);
     }
@@ -50,8 +100,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _next() {
-    if (_page < _totalPages - 1) {
+  void _next(int totalPages, bool hasWeight) {
+    if (hasWeight && _page == _weightPage && _weightOn && !_validateWeight()) {
+      return;
+    }
+    if (_page < totalPages - 1) {
       final target = _page + 1;
       setState(() => _page = target);
       _pageController.animateToPage(
@@ -69,7 +122,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final controller = FastingScope.of(context);
     final selectedPlan = _draftPlan ?? controller.selectedPlan;
     final theme = Theme.of(context);
-    final isLastPage = _page == _totalPages - 1;
+    final hasWeight = InsightsScope.maybeOf(context) != null;
+    final totalPages = hasWeight ? 4 : 3;
+    final isLastPage = _page == totalPages - 1;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -110,7 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   child: Row(
                     children: [
-                      for (var i = 0; i < _totalPages; i++) ...[
+                      for (var i = 0; i < totalPages; i++) ...[
                         Expanded(
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 240),
@@ -124,7 +179,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                           ),
                         ),
-                        if (i != _totalPages - 1) const SizedBox(width: 6),
+                        if (i != totalPages - 1) const SizedBox(width: 6),
                       ],
                     ],
                   ),
@@ -134,9 +189,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     controller: _pageController,
                     onPageChanged: (index) => setState(() => _page = index),
                     children: [
-                      const _TimerGuideSlide(),
-                      const _InsightsPrivacySlide(),
+                      _TimerGuideSlide(total: totalPages),
+                      _InsightsPrivacySlide(total: totalPages),
+                      if (hasWeight)
+                        _WeightSetupSlide(
+                          total: totalPages,
+                          enabled: _weightOn,
+                          onToggle: (v) => setState(() => _weightOn = v),
+                          height: _height,
+                          target: _target,
+                          heightError: _heightError,
+                          targetError: _targetError,
+                        ),
                       _PlanSetupSlide(
+                        total: totalPages,
                         selectedPlan: selectedPlan,
                         onSelect: (plan) => setState(() => _draftPlan = plan),
                       ),
@@ -152,7 +218,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: double.infinity,
                         child: TactileScale(
                           child: FilledButton(
-                            onPressed: _next,
+                            onPressed: () => _next(totalPages, hasWeight),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -190,7 +256,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _TimerGuideSlide extends StatelessWidget {
-  const _TimerGuideSlide();
+  const _TimerGuideSlide({required this.total});
+
+  final int total;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +280,7 @@ class _TimerGuideSlide extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'Step 1 of 3',
+                    'Step 1 of $total',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w600,
@@ -289,7 +357,9 @@ class _TimerGuideSlide extends StatelessWidget {
 }
 
 class _InsightsPrivacySlide extends StatelessWidget {
-  const _InsightsPrivacySlide();
+  const _InsightsPrivacySlide({required this.total});
+
+  final int total;
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +382,7 @@ class _InsightsPrivacySlide extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Step 2 of 3',
+                    'Step 2 of $total',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w600,
@@ -443,8 +513,13 @@ class _InsightsPrivacySlide extends StatelessWidget {
 }
 
 class _PlanSetupSlide extends StatelessWidget {
-  const _PlanSetupSlide({required this.selectedPlan, required this.onSelect});
+  const _PlanSetupSlide({
+    required this.total,
+    required this.selectedPlan,
+    required this.onSelect,
+  });
 
+  final int total;
   final FastingPlan selectedPlan;
   final ValueChanged<FastingPlan> onSelect;
 
@@ -460,7 +535,7 @@ class _PlanSetupSlide extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Step 3 of 3',
+              'Step $total of $total',
               style: theme.textTheme.labelMedium?.copyWith(
                 color: AppColors.textSecondary,
                 fontWeight: FontWeight.w600,
@@ -523,6 +598,121 @@ class _PlanSetupSlide extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeightSetupSlide extends StatelessWidget {
+  const _WeightSetupSlide({
+    required this.total,
+    required this.enabled,
+    required this.onToggle,
+    required this.height,
+    required this.target,
+    required this.heightError,
+    required this.targetError,
+  });
+
+  final int total;
+  final bool enabled;
+  final ValueChanged<bool> onToggle;
+  final TextEditingController height;
+  final TextEditingController target;
+  final String? heightError;
+  final String? targetError;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Step 3 of $total',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Weight target (optional)',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontFamily: AppColors.fontDisplay,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Off by default. Skip this and you can turn it on later in '
+            'Profile.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+              height: 1.48,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              value: enabled,
+              onChanged: onToggle,
+              title: const Text('Track weight'),
+              subtitle: const Text('Stored only on this device.'),
+            ),
+          ),
+          if (enabled) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: height,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Height (optional)',
+                suffixText: 'cm',
+                errorText: heightError,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: target,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Target weight (optional)',
+                suffixText: 'kg',
+                errorText: targetError,
+                errorMaxLines: 3,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                'Fastise is a tracking tool, not medical advice. It does not '
+                'give diet or weight advice. If you have a medical condition, '
+                'are pregnant or breastfeeding, have a history of eating '
+                'disorders, or are still growing, talk to a qualified '
+                'healthcare professional first. Turning this on means you '
+                'have read this.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
