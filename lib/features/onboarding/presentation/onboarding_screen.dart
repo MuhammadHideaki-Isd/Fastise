@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../shared/widgets/fastise_logo_mark.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_plan.dart';
 
@@ -148,28 +150,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       SizedBox(
                         width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _next,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isLastPage
-                                      ? (widget.isReplay
-                                            ? 'Done'
-                                            : 'Start using Fastise')
-                                      : 'Continue',
+                        child: TactileScale(
+                          child: FilledButton(
+                            onPressed: _next,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    isLastPage
+                                        ? (widget.isReplay
+                                              ? 'Done'
+                                              : 'Start using Fastise')
+                                        : 'Continue',
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                isLastPage
-                                    ? Icons.check_rounded
-                                    : Icons.arrow_forward_rounded,
-                                size: 19,
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Icon(
+                                  isLastPage
+                                      ? Icons.check_rounded
+                                      : Icons.arrow_forward_rounded,
+                                  size: 19,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -215,7 +219,16 @@ class _TimerGuideSlide extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const FastiseLogoMark(size: 86, sweepProgress: 0.72),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: AppMotion.reduceMotion(context) ? 0.72 : 0.0,
+                      end: 0.72,
+                    ),
+                    duration: AppMotion.resolve(context, AppMotion.long),
+                    curve: AppMotion.standard,
+                    builder: (context, sweep, _) =>
+                        FastiseLogoMark(size: 86, sweepProgress: sweep),
+                  ),
                   const SizedBox(height: 18),
                   Text(
                     '16:00:00',
@@ -579,7 +592,9 @@ class _CompactPlanOption extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
+                    AnimatedContainer(
+                      duration: AppMotion.resolve(context, AppMotion.short),
+                      curve: AppMotion.standard,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
@@ -605,25 +620,11 @@ class _CompactPlanOption extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 11),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: SizedBox(
-                    height: 5,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          flex: plan.fastingHours,
-                          child: const ColoredBox(color: AppColors.primary),
-                        ),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          flex: plan.eatingHours,
-                          child: const ColoredBox(color: AppColors.accentWarm),
-                        ),
-                      ],
-                    ),
-                  ),
+                AnimatedSplitBar(
+                  primaryFlex: plan.fastingHours,
+                  secondaryFlex: plan.eatingHours,
+                  height: 5,
+                  gap: 3,
                 ),
               ],
             ),

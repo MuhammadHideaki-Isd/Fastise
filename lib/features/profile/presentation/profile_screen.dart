@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/fasty_mascot.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
 import '../../autostart/application/auto_start_service.dart';
@@ -134,29 +136,11 @@ class ProfileScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 15),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: SizedBox(
-                              height: 6,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    flex: plan.fastingHours,
-                                    child: const ColoredBox(
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    flex: plan.eatingHours,
-                                    child: const ColoredBox(
-                                      color: AppColors.accentWarm,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          AnimatedSplitBar(
+                            primaryFlex: plan.fastingHours,
+                            secondaryFlex: plan.eatingHours,
+                            height: 6,
+                            gap: 4,
                           ),
                         ],
                       ),
@@ -294,21 +278,28 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (insights.weightEnabled) ...[
-                  const SizedBox(height: 10),
-                  _NavRow(
-                    icon: Icons.monitor_weight_outlined,
-                    title: 'Weight',
-                    subtitle: insights.latest == null
-                        ? 'No entries yet'
-                        : 'Latest ${insights.latest!.kg.toStringAsFixed(1)} kg',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const WeightScreen(),
-                      ),
-                    ),
-                  ),
-                ],
+                AnimatedSize(
+                  duration: AppMotion.resolve(context, AppMotion.medium),
+                  curve: AppMotion.standard,
+                  alignment: Alignment.topCenter,
+                  child: insights.weightEnabled
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: _NavRow(
+                            icon: Icons.monitor_weight_outlined,
+                            title: 'Weight',
+                            subtitle: insights.latest == null
+                                ? 'No entries yet'
+                                : 'Latest ${insights.latest!.kg.toStringAsFixed(1)} kg',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const WeightScreen(),
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
                 const SizedBox(height: 26),
               ],
               const _SectionLabel('GUIDE'),
@@ -326,33 +317,62 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 26),
               const _SectionLabel('DATA'),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final ok = await showConfirmationDialog(
-                    context,
-                    title: 'Reset all data?',
-                    message:
-                        'This deletes your history, any running session, and '
-                        'your plan choice from this device. It cannot be '
-                        'undone.',
-                    confirmLabel: 'Reset',
-                    isDestructive: true,
-                  );
-                  if (ok) {
-                    controller.resetData();
-                    await insights?.clearAll();
-                  }
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  backgroundColor: AppColors.errorSoft,
-                  minimumSize: const Size.fromHeight(52),
-                  side: BorderSide(
-                    color: AppColors.error.withValues(alpha: 0.45),
+              TactileScale(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await showConfirmationDialog(
+                      context,
+                      title: 'Load 6-day sample data?',
+                      message:
+                          'Adds realistic demo sessions for previewing '
+                          'Progress charts, Weekly Rhythm, and Fasty streaks. '
+                          'You can clear them anytime with Reset all data.',
+                      confirmLabel: 'Load demo',
+                    );
+                    if (ok) controller.loadSampleDemoData();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accentWarmDeep,
+                    backgroundColor: AppColors.accentWarmSoft,
+                    minimumSize: const Size.fromHeight(50),
+                    side: BorderSide(
+                      color: AppColors.accentWarm.withValues(alpha: 0.42),
+                    ),
                   ),
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 19),
+                  label: const Text('Load sample data (Demo)'),
                 ),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Reset all data'),
+              ),
+              const SizedBox(height: 10),
+              TactileScale(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await showConfirmationDialog(
+                      context,
+                      title: 'Reset all data?',
+                      message:
+                          'This deletes your history, any running session, and '
+                          'your plan choice from this device. It cannot be '
+                          'undone.',
+                      confirmLabel: 'Reset',
+                      isDestructive: true,
+                    );
+                    if (ok) {
+                      controller.resetData();
+                      await insights?.clearAll();
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    backgroundColor: AppColors.errorSoft,
+                    minimumSize: const Size.fromHeight(52),
+                    side: BorderSide(
+                      color: AppColors.error.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Reset all data'),
+                ),
               ),
             ],
           ),
@@ -472,7 +492,7 @@ class _WidgetPreviewCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                FastyMascot(mood: snapshot.mood, size: 60),
+                FastyMascot(mood: snapshot.mood, size: 60, interactive: true),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

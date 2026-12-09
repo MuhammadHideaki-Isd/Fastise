@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../application/fasting_controller.dart';
 import '../application/fasting_scope.dart';
 import '../domain/fasting_plan.dart';
@@ -127,9 +129,11 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                   child: SizedBox(
                     width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => _save(controller, selected),
-                      child: const Text('Save Plan'),
+                    child: TactileScale(
+                      child: FilledButton(
+                        onPressed: () => _save(controller, selected),
+                        child: const Text('Save Plan'),
+                      ),
                     ),
                   ),
                 ),
@@ -219,32 +223,43 @@ class _PlanCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       if (selected)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
+                        TweenAnimationBuilder<double>(
+                          key: const ValueKey('selected-pill'),
+                          tween: Tween<double>(
+                            begin: AppMotion.reduceMotion(context) ? 1.0 : 0.86,
+                            end: 1.0,
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.check_rounded,
-                                size: 16,
-                                color: AppColors.onPrimary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Selected',
-                                style: theme.textTheme.labelMedium?.copyWith(
+                          duration: AppMotion.resolve(context, AppMotion.short),
+                          curve: AppMotion.gentleSpring,
+                          builder: (context, scale, child) =>
+                              Transform.scale(scale: scale, child: child),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.check_rounded,
+                                  size: 16,
                                   color: AppColors.onPrimary,
-                                  fontWeight: FontWeight.w700,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Selected',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: AppColors.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         )
                       else
@@ -262,29 +277,21 @@ class _PlanCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 15),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: SizedBox(
-                      height: 6,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: plan.fastingHours,
-                            child: const ColoredBox(color: AppColors.primary),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            flex: plan.eatingHours,
-                            child: const ColoredBox(
-                              color: AppColors.accentWarm,
-                            ),
-                          ),
-                        ],
+                  AnimatedSplitBar(
+                    primaryFlex: plan.fastingHours,
+                    secondaryFlex: plan.eatingHours,
+                    height: 6,
+                    gap: 4,
+                  ),
+                  if (footer != null)
+                    StaggeredEntrance(
+                      offset: const Offset(0, 6),
+                      duration: AppMotion.short,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: footer!,
                       ),
                     ),
-                  ),
-                  if (footer != null) ...[const SizedBox(height: 14), footer!],
                 ],
               ),
             ),

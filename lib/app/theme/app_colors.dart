@@ -8,38 +8,39 @@ abstract final class AppColors {
   static const fontDisplay = 'Sora';
   static const fontBody = 'DMSans';
 
-  // Surfaces: bone background, slightly lighter cards with a thin border.
-  static const background = Color(0xFFF2EDE4);
-  static const surface = Color(0xFFFAF7F1);
-  static const surfaceElevated = Color(0xFFFDFBF7);
-  static const surfaceSubtle = Color(0xFFECE8DF);
+  // Surfaces: clean bone-white ("putih tulang") canvas with softly elevated
+  // warm-porcelain cards and crisp borders so eyes stay relaxed without glare.
+  static const background = Color(0xFFF9F7F2);
+  static const surface = Color(0xFFFFFEFA);
+  static const surfaceElevated = Color(0xFFFFFFFF);
+  static const surfaceSubtle = Color(0xFFF2EFE8);
 
-  // Fasting + primary action — forest green (5.5:1 on background).
+  // Fasting + primary action — forest green (6.1:1 on bone-white background).
   static const primary = Color(0xFF1F6B4F);
   static const primaryBright = primary;
   static const primaryDark = Color(0xFF185840);
-  static const onPrimary = Color(0xFFF2EDE4);
-  static const primarySoft = Color(0xFFE4E9E1);
+  static const onPrimary = Color(0xFFF9F7F2);
+  static const primarySoft = Color(0xFFE4ECE6);
   static const primaryMuted = Color(0xFFCEDBD1);
 
-  // Eating window — ochre (4.6:1 on background). Use accentWarmDeep for
-  // text on tinted fills, where plain ochre drops below 4.5:1.
+  // Eating window — ochre (5.1:1 on bone-white background). Use accentWarmDeep
+  // for text on tinted fills, where plain ochre drops below 4.5:1.
   static const accentWarm = Color(0xFF8A6410);
   static const accentWarmDeep = Color(0xFF74540D);
-  static const accentWarmSoft = Color(0xFFF6F2E9); // ochre text 4.8:1
-  static const onAccentWarm = Color(0xFFF2EDE4);
+  static const accentWarmSoft = Color(0xFFF8F3E6); // ochre text > 5.0:1
+  static const onAccentWarm = Color(0xFFF9F7F2);
 
   // Typography & borders — derived from ink green.
-  static const textPrimary = Color(0xFF14302A); // 12.1:1
-  static const textSecondary = Color(0xFF576962); // 5.0:1
-  static const border = Color(0xFFD9DED5);
-  static const borderHighlight = Color(0xFFB7C9BA);
+  static const textPrimary = Color(0xFF14302A); // 13.4:1
+  static const textSecondary = Color(0xFF576962); // 5.5:1
+  static const border = Color(0xFFE3E5DD);
+  static const borderHighlight = Color(0xFFC2D1C4);
 
-  // Ring track on the green timer card (bone arc on it: 3.7:1).
+  // Ring track on the green timer card.
   static const ringTrack = Color(0xFF49856D);
 
   // Track behind the progress ring and empty bars.
-  static const track = Color(0xFFE2E4DB);
+  static const track = Color(0xFFE8E6DF);
 
   // Bottom navigation bar fill.
   static const navBar = surface;

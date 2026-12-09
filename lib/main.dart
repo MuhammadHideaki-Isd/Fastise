@@ -39,6 +39,7 @@ Future<void> main() async {
       ramadan: ramadan,
       insights: InsightsService(prefs: prefs),
       showLaunchFlow: true,
+      enableAmbientLoop: true,
     ),
   );
 }

@@ -16,6 +16,13 @@ void main() {
   final monday = DateTime(2026, 3, 2);
   final times = dawnToDusk(malang, monday);
 
+  // These tests write "Sunday evening" etc. as local clock times, so they
+  // only make sense when this computer runs on WIB like Malang. Elsewhere
+  // (e.g. a UTC CI runner) run them with TZ=Asia/Jakarta.
+  final notWib = DateTime(2026, 3, 2).timeZoneOffset != const Duration(hours: 7)
+      ? 'Needs WIB: run with TZ=Asia/Jakarta'
+      : null;
+
   late DateTime now;
   late FastingController controller;
   late AutoStartService autoStart;
@@ -45,7 +52,7 @@ void main() {
     final s = controller.startFasting()!;
     expect(s.targetEndAt, times.maghrib);
     expect(s.planNameSnapshot, 'Ramadan');
-  });
+  }, skip: notWib);
 
   test('outside Ramadan mode, or after maghrib, the plan is used', () async {
     await setUpServices(settings: const RamadanSettings(cityId: 'malang'));
@@ -74,7 +81,7 @@ void main() {
     expect(s.startAt, times.imsak);
     expect(s.targetEndAt, times.maghrib);
     expect(s.planNameSnapshot, 'Sunnah');
-  });
+  }, skip: notWib);
 
   test('imsak-based schedule without a city never starts', () async {
     await setUpServices();

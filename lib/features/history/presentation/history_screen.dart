@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/domain/fasting_stats.dart';
 import '../../fasting/presentation/session_history_tile.dart';
@@ -77,14 +78,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
               const SizedBox(height: 22),
               if (sessions.isEmpty)
-                EmptyState(
-                  icon: Icons.history_rounded,
-                  title: all.isEmpty
-                      ? 'No sessions yet'
-                      : 'No sessions this week',
-                  message: all.isEmpty
-                      ? 'Completed fasts will appear here.'
-                      : 'Switch to All to see earlier sessions.',
+                StaggeredEntrance(
+                  resetKey: _range,
+                  child: EmptyState(
+                    icon: Icons.history_rounded,
+                    title: all.isEmpty
+                        ? 'No sessions yet'
+                        : 'No sessions this week',
+                    message: all.isEmpty
+                        ? 'Completed fasts will appear here.'
+                        : 'Switch to All to see earlier sessions.',
+                  ),
                 )
               else
                 for (var i = 0; i < sessions.length; i++) ...[
@@ -94,33 +98,41 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         sessions[i - 1].startAt,
                       )) ...[
                     if (i != 0) const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 9),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Flexible(
-                            child: Text(
-                              formatDate(sessions[i].startAt, full: true),
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w700,
+                    StaggeredEntrance(
+                      resetKey: _range,
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 9),
+                            Flexible(
+                              child: Text(
+                                formatDate(sessions[i].startAt, full: true),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
-                  SessionHistoryTile(session: sessions[i]),
+                  StaggeredEntrance(
+                    resetKey: _range,
+                    index: i,
+                    child: SessionHistoryTile(session: sessions[i]),
+                  ),
                   const SizedBox(height: 10),
                 ],
             ],

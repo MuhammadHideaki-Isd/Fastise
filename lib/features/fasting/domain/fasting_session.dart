@@ -3,6 +3,10 @@ enum SessionStatus { active, completed }
 /// One fasting session. `startAt` is the single source of truth for time:
 /// elapsed/remaining/progress are always derived from it (never counted).
 class FastingSession {
+  /// Plan id of an imsak→maghrib fast (Ramadan or sunnah). Its end is a
+  /// fixed clock time, not a length.
+  static const dawnToDuskPlanId = 'dawn-to-dusk';
+
   const FastingSession({
     required this.id,
     required this.planId,
@@ -77,17 +81,23 @@ class FastingSession {
   }
 
   /// Same session with corrected times, marked as edited. [end] is ignored
-  /// for an active session (it has no end yet).
+  /// for an active session (it has no end yet). A plan's target end moves
+  /// with the start, but an imsak→maghrib fast keeps maghrib as its target.
   FastingSession withTimes({required DateTime start, DateTime? end}) {
     final done = status == SessionStatus.completed;
     final newEnd = done ? (end ?? endAt) : null;
+    var planned = plannedDurationMinutes;
+    if (planId == dawnToDuskPlanId) {
+      final toMaghrib = targetEndAt.difference(start).inMinutes;
+      if (toMaghrib > 0) planned = toMaghrib;
+    }
     return FastingSession(
       id: id,
       planId: planId,
       planNameSnapshot: planNameSnapshot,
       startAt: start,
       endAt: newEnd,
-      plannedDurationMinutes: plannedDurationMinutes,
+      plannedDurationMinutes: planned,
       actualDurationSeconds: newEnd?.difference(start).inSeconds,
       status: status,
       edited: true,

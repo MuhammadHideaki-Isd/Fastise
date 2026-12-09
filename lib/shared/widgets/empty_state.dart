@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_motion.dart';
+import 'motion_primitives.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -21,6 +23,8 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final duration = AppMotion.resolve(context, AppMotion.medium);
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -31,17 +35,27 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: Column(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.30),
-                ),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: duration == Duration.zero ? 1.0 : 0.88,
+                end: 1.0,
               ),
-              child: Icon(icon, size: 22, color: AppColors.primary),
+              duration: duration,
+              curve: AppMotion.gentleSpring,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Icon(icon, size: 22, color: AppColors.primary),
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -64,7 +78,12 @@ class EmptyState extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+              TactileScale(
+                child: OutlinedButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+              ),
             ],
           ],
         ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../shared/utils/formatters.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../application/insights_service.dart';
 import '../domain/insights.dart';
@@ -33,6 +35,7 @@ class MonthScreen extends StatefulWidget {
 class _MonthScreenState extends State<MonthScreen> {
   DateTime? _month;
   bool _planning = false;
+  int _shiftDirection = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +44,7 @@ class _MonthScreenState extends State<MonthScreen> {
     final insights = InsightsScope.maybeOf(context);
     final now = controller.now();
     final month = _month ?? DateTime(now.year, now.month);
+    final monthKey = '${month.year}-${month.month}';
     final summary = monthSummary(controller.sessions, month.year, month.month);
     final planned = insights?.plannedDays ?? const <String>{};
     final plan = planResult(
@@ -50,8 +54,10 @@ class _MonthScreenState extends State<MonthScreen> {
       month: month.month,
     );
 
-    void shift(int delta) =>
-        setState(() => _month = DateTime(month.year, month.month + delta));
+    void shift(int delta) => setState(() {
+      _shiftDirection = delta.sign;
+      _month = DateTime(month.year, month.month + delta);
+    });
 
     Widget number(String label, String value) => Expanded(
       child: Column(
@@ -97,12 +103,17 @@ class _MonthScreenState extends State<MonthScreen> {
                       icon: const Icon(Icons.chevron_left_rounded),
                     ),
                     Expanded(
-                      child: Text(
-                        '${_monthNames[month.month - 1]} ${month.year}',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontFamily: AppColors.fontDisplay,
-                          fontWeight: FontWeight.w700,
+                      child: StaggeredEntrance(
+                        resetKey: monthKey,
+                        offset: Offset(_shiftDirection * 12.0, 0),
+                        duration: AppMotion.short,
+                        child: Text(
+                          '${_monthNames[month.month - 1]} ${month.year}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontFamily: AppColors.fontDisplay,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -163,14 +174,19 @@ class _MonthScreenState extends State<MonthScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        _Calendar(
-                          month: month,
-                          today: now,
-                          fasted: summary.fastedDays,
-                          planned: planned,
-                          onTap: _planning && insights != null
-                              ? insights.togglePlanned
-                              : null,
+                        StaggeredEntrance(
+                          resetKey: monthKey,
+                          offset: Offset(_shiftDirection * 14.0, 0),
+                          duration: AppMotion.short,
+                          child: _Calendar(
+                            month: month,
+                            today: now,
+                            fasted: summary.fastedDays,
+                            planned: planned,
+                            onTap: _planning && insights != null
+                                ? insights.togglePlanned
+                                : null,
+                          ),
                         ),
                         const SizedBox(height: 14),
                         const Wrap(
@@ -241,7 +257,7 @@ class _Calendar extends StatelessWidget {
           ),
         ),
       for (var i = 0; i < lead; i++) const SizedBox.shrink(),
-      for (var d = 1; d <= days; d++) _cell(theme, d),
+      for (var d = 1; d <= days; d++) _cell(context, theme, d),
     ];
     return GridView.count(
       crossAxisCount: 7,
@@ -253,7 +269,7 @@ class _Calendar extends StatelessWidget {
     );
   }
 
-  Widget _cell(ThemeData theme, int d) {
+  Widget _cell(BuildContext context, ThemeData theme, int d) {
     final date = DateTime(month.year, month.month, d);
     final isFasted = fasted.contains(d);
     final isPlanned = planned.contains(dateKey(date));
@@ -264,31 +280,43 @@ class _Calendar extends StatelessWidget {
     final label =
         '${date.day} ${_monthNames[date.month - 1]}'
         '${isFasted ? ', fasted' : ''}${isPlanned ? ', planned' : ''}';
+    final cellDuration = AppMotion.resolve(
+      context,
+      const Duration(milliseconds: 180),
+    );
     return Semantics(
       label: label,
       button: onTap != null,
       excludeSemantics: true,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap == null ? null : () => onTap!(date),
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isFasted ? AppColors.primary : null,
-            border: isPlanned
-                ? Border.all(
-                    color: isFasted ? AppColors.primaryDark : AppColors.primary,
-                    width: 2,
-                  )
-                : null,
-          ),
-          child: Text(
-            '$d',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
-              color: isFasted ? AppColors.onPrimary : AppColors.textPrimary,
-              decoration: isToday ? TextDecoration.underline : null,
+      child: TactileScale(
+        enabled: onTap != null,
+        pressedScale: 0.90,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap == null ? null : () => onTap!(date),
+          child: AnimatedContainer(
+            duration: cellDuration,
+            curve: AppMotion.standard,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isFasted ? AppColors.primary : Colors.transparent,
+              border: isPlanned
+                  ? Border.all(
+                      color: isFasted
+                          ? AppColors.primaryDark
+                          : AppColors.primary,
+                      width: 2,
+                    )
+                  : null,
+            ),
+            child: Text(
+              '$d',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
+                color: isFasted ? AppColors.onPrimary : AppColors.textPrimary,
+                decoration: isToday ? TextDecoration.underline : null,
+              ),
             ),
           ),
         ),
