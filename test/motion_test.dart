@@ -34,6 +34,8 @@ void main() {
       expect(find.byTooltip('View fasting trends'), findsNothing);
       expect(find.text('Following'), findsOneWidget);
       expect(find.text('0 of 8'), findsOneWidget);
+      expect(find.byIcon(Icons.water_drop_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_rounded), findsNothing);
       expect(find.text('MEASUREMENTS'), findsOneWidget);
 
       // Tapping the Water Following Bento tile increments water & updates count.

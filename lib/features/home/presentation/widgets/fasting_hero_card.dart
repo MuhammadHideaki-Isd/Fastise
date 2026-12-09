@@ -751,8 +751,8 @@ class _BokehConstellationPainter extends CustomPainter {
         0 => AppColors.accentWarm,
         1 => AppColors.primary,
         2 => Color.alphaBlend(
-          AppColors.accentWarm.withValues(alpha: 0.45),
-          AppColors.errorSoft,
+          AppColors.water.withValues(alpha: 0.38),
+          AppColors.waterSoft,
         ),
         _ => AppColors.accentWarmDeep,
       };
@@ -761,8 +761,8 @@ class _BokehConstellationPainter extends CustomPainter {
       0 => AppColors.primary,
       1 => AppColors.accentWarm,
       2 => Color.alphaBlend(
-        AppColors.error.withValues(alpha: 0.24),
-        AppColors.errorSoft,
+        AppColors.water.withValues(alpha: 0.36),
+        AppColors.waterSoft,
       ),
       _ => lit ? AppColors.primaryDark : AppColors.borderHighlight,
     };
