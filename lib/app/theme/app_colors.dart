@@ -30,6 +30,12 @@ abstract final class AppColors {
   static const accentWarmSoft = Color(0xFFF8F3E6); // ochre text > 5.0:1
   static const onAccentWarm = Color(0xFFF9F7F2);
 
+  // Hydration — calm clear-water cerulean blue (WCAG AA >= 5.0:1 on bone/white,
+  // waterDeep 6.6:1 on waterSoft).
+  static const water = Color(0xFF1B729F);
+  static const waterDeep = Color(0xFF14597D);
+  static const waterSoft = Color(0xFFE4F1F8);
+
   // Typography & borders — derived from ink green.
   static const textPrimary = Color(0xFF14302A); // 13.4:1
   static const textSecondary = Color(0xFF576962); // 5.5:1

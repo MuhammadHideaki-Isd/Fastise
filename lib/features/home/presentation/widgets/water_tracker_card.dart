@@ -34,10 +34,8 @@ class WaterTrackerCard extends StatelessWidget {
     final pct = goalMl <= 0
         ? 0
         : ((waterMl / goalMl).clamp(0.0, 1.0) * 100).round();
-    final accent = goalReached ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = goalReached
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
+    final accent = AppColors.water;
+    final accentSoft = AppColors.waterSoft;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -151,9 +149,7 @@ class WaterTrackerCard extends StatelessWidget {
                                 Text(
                                   '250 ml',
                                   style: textTheme.labelSmall?.copyWith(
-                                    color: goalReached
-                                        ? AppColors.accentWarmDeep
-                                        : AppColors.primaryBright,
+                                    color: AppColors.waterDeep,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

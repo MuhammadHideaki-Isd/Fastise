@@ -288,10 +288,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
                 quickTile(
-                  icon: Icons.water_drop_outlined,
+                  icon: Icons.water_drop_rounded,
                   title: 'Add +250 ml hydration',
                   subtitle:
                       'Today: ${controller.todayWaterMl} / ${FastingController.dailyWaterGoalMl} ml',
+                  accent: AppColors.water,
+                  accentSoft: AppColors.waterSoft,
                   onTap: () {
                     controller.addWater(250);
                     Navigator.of(sheetContext).pop();
