@@ -35,29 +35,10 @@ class FastiseLogoMark extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * 0.28),
         color: AppColors.surfaceElevated,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.surfaceTint(
-              AppColors.primary,
-              0.22,
-              AppColors.surfaceElevated,
-            ),
-            AppColors.surface,
-          ],
-        ),
         border: Border.all(
           color: AppColors.primary.withValues(alpha: 0.42),
           width: 1.4,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.22),
-            blurRadius: 28,
-            spreadRadius: 1,
-          ),
-        ],
       ),
       child: Center(child: mark),
     );
@@ -127,7 +108,7 @@ class _FastiseMarkPainter extends CustomPainter {
       ),
     ];
 
-    final dotPaint = Paint()..color = AppColors.accentWarm;
+    final dotPaint = Paint()..color = AppColors.textPrimary;
     for (final offset in dotOffsets) {
       canvas.drawCircle(offset, dotRadius, dotPaint);
     }

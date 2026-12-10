@@ -26,45 +26,19 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = useWarmAccent ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = useWarmAccent
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: const Alignment(0.75, 0.95),
-          stops: const [0.0, 0.48, 1.0],
-          colors: [
-            AppColors.surfaceTint(accent, 0.18),
-            AppColors.surfaceTint(accent, 0.05),
-            AppColors.surface,
-          ],
-        ),
       ),
       child: Padding(
         padding: EdgeInsets.all(compact ? 12 : 15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (icon != null) ...[
-              Container(
-                width: compact ? 30 : 34,
-                height: compact ? 30 : 34,
-                decoration: BoxDecoration(
-                  color: accentSoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent.withValues(alpha: 0.32)),
-                ),
-                child: Icon(icon, size: compact ? 15 : 17, color: accent),
-              ),
-              SizedBox(height: compact ? 10 : 12),
-            ],
+            // Plain text card: no icon tile (icons are reserved for actions).
             if (compact)
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -95,9 +69,7 @@ class StatCard extends StatelessWidget {
               child: Text(
                 value,
                 style:
-                    (compact
-                            ? textTheme.titleLarge
-                            : textTheme.headlineSmall)
+                    (compact ? textTheme.titleLarge : textTheme.headlineSmall)
                         ?.copyWith(
                           fontFamily: AppColors.fontDisplay,
                           color: AppColors.textPrimary,

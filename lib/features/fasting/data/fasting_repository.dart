@@ -5,9 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/fasting_plan.dart';
 import '../domain/fasting_session.dart';
 
-/// Local storage for the selected plan, sessions, and onboarding flag.
-/// Reads never throw: missing or malformed data falls back to defaults
-/// (or drops bad entries).
+/// Local storage for the selected plan, sessions, daily hydration, and
+/// onboarding flag. Reads never throw: missing or malformed data falls back
+/// to defaults (or drops bad entries).
 class FastingRepository {
   FastingRepository(this._prefs);
 
@@ -17,6 +17,7 @@ class FastingRepository {
   static const _activeKey = 'active_session';
   static const _completedKey = 'completed_sessions';
   static const _onboardingKey = 'has_seen_onboarding';
+  static const _waterKey = 'daily_water_intake';
 
   bool loadHasSeenOnboarding() {
     try {
@@ -47,6 +48,22 @@ class FastingRepository {
     return sessions;
   }
 
+  /// Loads logged hydration (ml) for [dayKey] (`YYYY-MM-DD`), returning 0
+  /// when stored for an earlier date or malformed.
+  int loadWaterMl(String dayKey) {
+    final raw = _decode(_waterKey);
+    if (raw is! Map) return 0;
+    if (raw['date'] != dayKey) return 0;
+    final ml = raw['ml'];
+    if (ml is! int || ml < 0) return 0;
+    return ml.clamp(0, 5000);
+  }
+
+  Future<void> saveWaterMl(String dayKey, int ml) => _prefs.setString(
+    _waterKey,
+    jsonEncode({'date': dayKey, 'ml': ml.clamp(0, 5000)}),
+  );
+
   Future<void> saveHasSeenOnboarding(bool seen) =>
       _prefs.setBool(_onboardingKey, seen);
 
@@ -67,6 +84,7 @@ class FastingRepository {
     await _prefs.remove(_activeKey);
     await _prefs.remove(_completedKey);
     await _prefs.remove(_onboardingKey);
+    await _prefs.remove(_waterKey);
   }
 
   String? _readString(String key) {

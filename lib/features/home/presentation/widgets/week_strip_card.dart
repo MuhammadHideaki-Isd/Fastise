@@ -7,9 +7,9 @@ import '../../../../shared/utils/formatters.dart';
 import '../../../fasting/domain/fasting_session.dart';
 import '../../../fasting/domain/fasting_stats.dart';
 
-/// Borderless Mon–Sun calendar strip modeled after the reference Nutrition screen:
-/// logged days appear inside filled circular badges (Soft Sage Mint for active/logged,
-/// Warm Sand for target reached) while inactive days remain crisp minimal numerals.
+/// Borderless Mon–Sun calendar strip: finished fasting days are solid green,
+/// today's running session is outlined green, days without a session stay
+/// neutral numerals.
 class WeekStripCard extends StatelessWidget {
   const WeekStripCard({
     super.key,
@@ -54,6 +54,7 @@ class WeekStripCard extends StatelessWidget {
           isToday: isToday,
           progress: progress,
           reachedTarget: seconds >= targetSeconds,
+          isRunning: isToday && activeSession != null,
         ),
       );
     }
@@ -63,9 +64,7 @@ class WeekStripCard extends StatelessWidget {
       excludeSemantics: true,
       child: SizedBox(
         height: 62,
-        child: CustomPaint(
-          painter: _WeekStripPainter(entries: entries),
-        ),
+        child: CustomPaint(painter: _WeekStripPainter(entries: entries)),
       ),
     );
   }
@@ -78,6 +77,7 @@ class _DayEntry {
     required this.isToday,
     required this.progress,
     required this.reachedTarget,
+    this.isRunning = false,
   });
 
   final String label;
@@ -85,6 +85,7 @@ class _DayEntry {
   final bool isToday;
   final double progress;
   final bool reachedTarget;
+  final bool isRunning;
 }
 
 class _WeekStripPainter extends CustomPainter {
@@ -117,47 +118,46 @@ class _WeekStripPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: slotWidth);
-      dayLabelPainter.paint(
-        canvas,
-        Offset(cx - dayLabelPainter.width / 2, 0),
-      );
+      dayLabelPainter.paint(canvas, Offset(cx - dayLabelPainter.width / 2, 0));
 
-      final hasFilledBadge = e.reachedTarget || e.progress > 0;
+      // Green = fasting: a finished day is solid green, today's running
+      // session is a light green disc with a green outline, no session is
+      // neutral.
+      final isDone = e.progress > 0 && !e.isRunning;
+      final hasFilledBadge = isDone;
 
-      if (hasFilledBadge) {
-        final badgeColor = e.reachedTarget
-            ? AppColors.accentWarm
-            : AppColors.primary;
-        // Subtle outer halo ring matching the reference's glowing day dots
-        canvas.drawCircle(
-          center,
-          circleRadius + 1.5,
-          Paint()
-            ..color = badgeColor.withValues(alpha: 0.24)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.0,
-        );
-        // Solid filled circle
-        canvas.drawCircle(center, circleRadius - 1, Paint()..color = badgeColor);
-      } else if (e.isToday) {
-        // Subtle outlined circle for today when idle
+      if (isDone) {
         canvas.drawCircle(
           center,
           circleRadius - 1,
-          Paint()..color = AppColors.surfaceElevated,
+          Paint()..color = AppColors.primary,
+        );
+      } else if (e.isRunning) {
+        canvas.drawCircle(
+          center,
+          circleRadius - 1,
+          Paint()..color = AppColors.primarySoft,
         );
         canvas.drawCircle(
           center,
           circleRadius - 1,
           Paint()
-            ..color = AppColors.primary.withValues(alpha: 0.70)
+            ..color = AppColors.primary
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.8,
         );
+      } else if (e.isToday) {
+        canvas.drawCircle(
+          center,
+          circleRadius - 1,
+          Paint()
+            ..color = AppColors.borderHighlight
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
       }
 
-      // Day number inside circle (dark bold on filled badge, light otherwise)
-      final numColor = hasFilledBadge
+      final numColor = isDone
           ? AppColors.onPrimary
           : (e.isToday ? AppColors.textPrimary : AppColors.textSecondary);
 

@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/fasty_mascot.dart';
+import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
 import '../../fasting/presentation/plan_selection_screen.dart';
+import '../../autostart/application/auto_start_service.dart';
+import '../../insights/application/insights_service.dart';
+import '../../insights/presentation/weight_screen.dart';
+import '../../autostart/presentation/auto_start_screen.dart';
+import '../../notifications/application/reminder_service.dart';
+import '../../ramadan/application/ramadan_service.dart';
+import '../../ramadan/presentation/ramadan_screen.dart';
+import '../../notifications/presentation/notification_settings_screen.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../widget/data/home_widget_sync.dart';
 
@@ -13,7 +23,11 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reminders = ReminderScope.maybeOf(context);
+    final autoStart = AutoStartScope.maybeOf(context);
+    final ramadan = RamadanScope.maybeOf(context);
     final controller = FastingScope.of(context);
+    final insights = InsightsScope.maybeOf(context);
     final plan = controller.selectedPlan;
     final theme = Theme.of(context);
 
@@ -36,7 +50,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Schedule preferences, privacy, and local device data.',
+                'Your plan, widget and data on this device.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -49,16 +63,6 @@ class ProfileScreen extends StatelessWidget {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: AppColors.borderHighlight),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: const Alignment(0.7, 1.0),
-                    stops: const [0.0, 0.45, 1.0],
-                    colors: [
-                      AppColors.surfaceTint(AppColors.primary, 0.16),
-                      AppColors.surfaceTint(AppColors.primary, 0.04),
-                      AppColors.surface,
-                    ],
-                  ),
                 ),
                 child: Material(
                   color: Colors.transparent,
@@ -78,24 +82,6 @@ class ProfileScreen extends StatelessWidget {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(13),
-                                  border: Border.all(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.32,
-                                    ),
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.schedule_rounded,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,31 +136,11 @@ class ProfileScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 15),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: SizedBox(
-                              height: 6,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    flex: plan.fastingHours,
-                                    child: const ColoredBox(
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    flex: plan.eatingHours,
-                                    child: ColoredBox(
-                                      color: AppColors.accentWarm.withValues(
-                                        alpha: 0.55,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          AnimatedSplitBar(
+                            primaryFlex: plan.fastingHours,
+                            secondaryFlex: plan.eatingHours,
+                            height: 6,
+                            gap: 4,
                           ),
                         ],
                       ),
@@ -189,8 +155,8 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.spa_outlined,
                 title: 'Fastise',
                 body:
-                    'A simple companion to log your fasting schedule, track a '
-                    'running session, and review past sessions.',
+                    'Logs your fasting sessions, times the one running now, and '
+                    'keeps your history.',
               ),
               const SizedBox(height: 12),
               const _InfoCard(
@@ -203,7 +169,6 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const _InfoCard(
                 icon: Icons.health_and_safety_outlined,
-                useWarmAccent: true,
                 title: 'Health note',
                 body:
                     'Fastise is a tracking tool, not medical advice. '
@@ -217,97 +182,197 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 26),
               const _SectionLabel('HOME SCREEN WIDGET'),
               const SizedBox(height: 10),
-              _WidgetPreviewCard(snapshot: WidgetSnapshot.fromController(controller)),
+              _WidgetPreviewCard(
+                snapshot: WidgetSnapshot.fromController(controller),
+              ),
               const SizedBox(height: 26),
-              const _SectionLabel('GUIDE'),
-              const SizedBox(height: 10),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
+              if (reminders != null) ...[
+                const _SectionLabel('NOTIFICATIONS'),
+                const SizedBox(height: 10),
+                _NavRow(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Reminders',
+                  subtitle: reminderSummary(reminders),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const OnboardingScreen(isReplay: true),
+                      builder: (_) => const NotificationSettingsScreen(),
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.28),
+                ),
+                if (autoStart != null) ...[
+                  const SizedBox(height: 10),
+                  _NavRow(
+                    icon: Icons.event_repeat_rounded,
+                    title: 'Auto-start',
+                    subtitle: autoStartSummary(autoStart.schedule),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AutoStartScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+                if (ramadan != null) ...[
+                  const SizedBox(height: 10),
+                  _NavRow(
+                    icon: Icons.nights_stay_outlined,
+                    title: 'Ramadan & sunnah',
+                    subtitle: ramadanSummary(ramadan),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RamadanScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+                if (!reminders.permissions.notifications) ...[
+                  const SizedBox(height: 10),
+                  NotificationsOffCard(service: reminders),
+                ],
+                const SizedBox(height: 26),
+              ],
+              if (insights != null) ...[
+                const _SectionLabel('WEIGHT (OPTIONAL)'),
+                const SizedBox(height: 10),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 4,
+                    ),
+                    value: insights.weightEnabled,
+                    onChanged: (on) async {
+                      if (!on) {
+                        await insights.setWeightEnabled(false);
+                        return;
+                      }
+                      final ok = await showConfirmationDialog(
+                        context,
+                        title: 'Before you track weight',
+                        message:
+                            'Fastise is a tracking tool, not medical advice. '
+                            'It does not give diet or weight advice. If you '
+                            'have a medical condition, are pregnant or '
+                            'breastfeeding, have a history of eating '
+                            'disorders, or are still growing, talk to a '
+                            'qualified healthcare professional first.',
+                        confirmLabel: 'Turn on',
+                        cancelLabel: 'Not now',
+                      );
+                      if (ok) await insights.setWeightEnabled(true);
+                    },
+                    title: Text(
+                      'Track weight',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Off by default. Shown on its own, never linked to '
+                      'fasting.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                AnimatedSize(
+                  duration: AppMotion.resolve(context, AppMotion.medium),
+                  curve: AppMotion.standard,
+                  alignment: Alignment.topCenter,
+                  child: insights.weightEnabled
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: _NavRow(
+                            icon: Icons.monitor_weight_outlined,
+                            title: 'Weight',
+                            subtitle: insights.latest == null
+                                ? 'No entries yet'
+                                : 'Latest ${insights.latest!.kg.toStringAsFixed(1)} kg',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const WeightScreen(),
+                              ),
                             ),
                           ),
-                          child: const Icon(
-                            Icons.menu_book_rounded,
-                            size: 19,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'App guide',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontFamily: AppColors.fontDisplay,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                'Review how Fastise works anytime.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+                const SizedBox(height: 26),
+              ],
+              const _SectionLabel('GUIDE'),
+              const SizedBox(height: 10),
+              _NavRow(
+                icon: Icons.menu_book_rounded,
+                title: 'App guide',
+                subtitle: 'Review how Fastise works anytime.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OnboardingScreen(isReplay: true),
                   ),
                 ),
               ),
               const SizedBox(height: 26),
               const _SectionLabel('DATA'),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final ok = await showConfirmationDialog(
-                    context,
-                    title: 'Reset all data?',
-                    message:
-                        'This deletes your history, any running session, and '
-                        'your plan choice from this device. It cannot be '
-                        'undone.',
-                    confirmLabel: 'Reset',
-                    isDestructive: true,
-                  );
-                  if (ok) controller.resetData();
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  backgroundColor: AppColors.errorSoft,
-                  minimumSize: const Size.fromHeight(52),
-                  side: BorderSide(
-                    color: AppColors.error.withValues(alpha: 0.45),
+              TactileScale(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await showConfirmationDialog(
+                      context,
+                      title: 'Load 6-day sample data?',
+                      message:
+                          'Adds realistic demo sessions for previewing '
+                          'Progress charts, Weekly Rhythm, and Fasty streaks. '
+                          'You can clear them anytime with Reset all data.',
+                      confirmLabel: 'Load demo',
+                    );
+                    if (ok) controller.loadSampleDemoData();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accentWarmDeep,
+                    backgroundColor: AppColors.accentWarmSoft,
+                    minimumSize: const Size.fromHeight(50),
+                    side: BorderSide(
+                      color: AppColors.accentWarm.withValues(alpha: 0.42),
+                    ),
                   ),
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 19),
+                  label: const Text('Load sample data (Demo)'),
                 ),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Reset all data'),
+              ),
+              const SizedBox(height: 10),
+              TactileScale(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await showConfirmationDialog(
+                      context,
+                      title: 'Reset all data?',
+                      message:
+                          'This deletes your history, any running session, and '
+                          'your plan choice from this device. It cannot be '
+                          'undone.',
+                      confirmLabel: 'Reset',
+                      isDestructive: true,
+                    );
+                    if (ok) {
+                      controller.resetData();
+                      await insights?.clearAll();
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    backgroundColor: AppColors.errorSoft,
+                    minimumSize: const Size.fromHeight(52),
+                    side: BorderSide(
+                      color: AppColors.error.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Reset all data'),
+                ),
               ),
             ],
           ),
@@ -340,21 +405,15 @@ class _InfoCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    this.useWarmAccent = false,
   });
 
   final IconData icon;
   final String title;
   final String body;
-  final bool useWarmAccent;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = useWarmAccent ? AppColors.accentWarm : AppColors.primary;
-    final accentSoft = useWarmAccent
-        ? AppColors.accentWarmSoft
-        : AppColors.primarySoft;
 
     return Card(
       child: Padding(
@@ -362,17 +421,6 @@ class _InfoCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: accentSoft,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: accent.withValues(alpha: 0.28)),
-              ),
-              child: Icon(icon, size: 19, color: accent),
-            ),
-            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,14 +484,6 @@ class _WidgetPreviewCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: accent.withValues(alpha: 0.42)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.surfaceTint(accent, 0.16),
-            AppColors.surface,
-          ],
-        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -452,7 +492,7 @@ class _WidgetPreviewCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                FastyMascot(mood: snapshot.mood, size: 60),
+                FastyMascot(mood: snapshot.mood, size: 60, interactive: true),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -527,6 +567,65 @@ class _WidgetPreviewCard extends StatelessWidget {
               label: const Text('Add widget to Home screen'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tappable row: icon tile, title, subtitle and a chevron.
+class _NavRow extends StatelessWidget {
+  const _NavRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontFamily: AppColors.fontDisplay,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
         ),
       ),
     );

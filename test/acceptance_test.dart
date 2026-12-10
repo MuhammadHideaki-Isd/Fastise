@@ -46,7 +46,13 @@ void main() {
     await tester.tap(find.text('Save Plan'));
     await settle();
 
-    // 3-4. Start fasting: the dashboard turns active.
+    // 3-4. Start fasting: the dashboard turns active. (Home keeps its scroll
+    // position after the plan screen, so scroll back up to the button.)
+    await tester.scrollUntilVisible(
+      find.text('Start Fasting'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Start Fasting'));
     await tester.pump();
     expect(find.text('Fasting'), findsOneWidget);
@@ -60,8 +66,8 @@ void main() {
     clock = clock.add(const Duration(hours: 5));
     controller = await launch();
     expect(controller.isFasting, isTrue);
-    expect(find.text('05:00:00'), findsOneWidget);
-    expect(find.text('11 h 0 m left'), findsOneWidget);
+    expect(find.text('05:00:00 elapsed'), findsOneWidget);
+    expect(find.text('11:00'), findsOneWidget);
 
     // 7-8. End fasting, confirm, see the summary.
     clock = clock.add(const Duration(minutes: 30));

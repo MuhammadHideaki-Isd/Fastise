@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fastise/app/app.dart';
 import 'package:fastise/features/fasting/application/fasting_controller.dart';
 import 'package:fastise/features/fasting/data/fasting_repository.dart';
+import 'package:fastise/features/insights/application/insights_service.dart';
 
 void main() {
   test('onboarding completion persists and survives restart', () async {
@@ -32,58 +33,61 @@ void main() {
     expect(repo.loadHasSeenOnboarding(), isFalse);
   });
 
-  testWidgets('first launch shows splash -> 3-step guide -> chooses plan -> home', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await tester.runAsync(SharedPreferences.getInstance);
-    final controller = FastingController(repository: FastingRepository(prefs!));
+  testWidgets(
+    'first launch shows splash -> 3-step guide -> chooses plan -> home',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await tester.runAsync(SharedPreferences.getInstance);
+      final controller = FastingController(
+        repository: FastingRepository(prefs!),
+      );
 
-    await tester.pumpWidget(
-      FastiseApp(
-        controller: controller,
-        showLaunchFlow: true,
-        splashDuration: const Duration(milliseconds: 200),
-      ),
-    );
+      await tester.pumpWidget(
+        FastiseApp(
+          controller: controller,
+          showLaunchFlow: true,
+          splashDuration: const Duration(milliseconds: 200),
+        ),
+      );
 
-    // 1. Splash screen renders first.
-    expect(find.text('Fastise'), findsOneWidget);
-    expect(find.text('Calm intermittent fasting'), findsOneWidget);
+      // 1. Splash screen renders first.
+      expect(find.text('Fastise'), findsOneWidget);
+      expect(find.text('Fasting timer and log'), findsOneWidget);
 
-    // 2. Transitions to slide 1 of onboarding guide.
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Track every fast with calm clarity'), findsOneWidget);
+      // 2. Transitions to slide 1 of onboarding guide.
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Start a fast with one tap'), findsOneWidget);
 
-    // 3. Advance to slide 2.
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Honest progress, privately yours'), findsOneWidget);
+      // 3. Advance to slide 2.
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Your week and history'), findsOneWidget);
 
-    // 4. Advance to slide 3 (plan picker) and choose 18:6.
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Pick a fasting plan'), findsOneWidget);
+      // 4. Advance to slide 3 (plan picker) and choose 18:6.
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Pick a fasting plan'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('18:6'));
-    await tester.tap(find.text('18:6'));
-    await tester.pump();
+      await tester.ensureVisible(find.text('18:6'));
+      await tester.tap(find.text('18:6'));
+      await tester.pump();
 
-    await tester.tap(find.text('Start using Fastise'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('Start using Fastise'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
-    expect(controller.hasSeenOnboarding, isTrue);
-    expect(controller.selectedPlan.id, '18-6');
-    expect(find.text('Not fasting'), findsOneWidget);
-    expect(find.text('Target 18 h'), findsOneWidget);
+      expect(controller.hasSeenOnboarding, isTrue);
+      expect(controller.selectedPlan.id, '18-6');
+      expect(find.text('Not fasting'), findsOneWidget);
+      expect(find.text('18 h'), findsOneWidget);
 
-    await tester.runAsync(() => pumpEventQueue());
-    await tester.pumpWidget(const SizedBox());
-  });
+      await tester.runAsync(() => pumpEventQueue());
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('returning user skips guide after splash and lands on Home', (
     tester,
@@ -100,7 +104,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Calm intermittent fasting'), findsOneWidget);
+    expect(find.text('Fasting timer and log'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 350));
@@ -194,6 +198,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(tester.takeException(), isNull, reason: 'Slide 3 overflowed');
 
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('optional weight step saves height and target on first launch', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    final controller = FastingController(repository: FastingRepository(prefs!));
+    final insights = InsightsService(prefs: prefs);
+
+    await tester.pumpWidget(
+      FastiseApp(
+        controller: controller,
+        insights: insights,
+        showLaunchFlow: true,
+        splashDuration: const Duration(milliseconds: 100),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+    expect(find.text('Weight target (optional)'), findsOneWidget);
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    // Off by default: no fields until the switch is turned on.
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(0), '170');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      '40',
+    ); // below BMI 18.5
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(find.text('Weight target (optional)'), findsOneWidget);
+    expect(find.textContaining('accepts targets from'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(1), '65');
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Pick a fasting plan'), findsOneWidget);
+
+    await tester.tap(find.text('Start using Fastise'));
+    await tester.runAsync(() => pumpEventQueue());
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(insights.weightEnabled, isTrue);
+    expect(insights.heightCm, 170);
+    expect(insights.targetKg, 65);
+
+    await tester.runAsync(() => pumpEventQueue());
     await tester.pumpWidget(const SizedBox());
   });
 }
