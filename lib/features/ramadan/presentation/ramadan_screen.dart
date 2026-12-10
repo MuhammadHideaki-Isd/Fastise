@@ -259,11 +259,14 @@ class RamadanScreen extends StatelessWidget {
                                   style: theme.textTheme.bodyMedium,
                                 ),
                               ),
-                              Text(
-                                '${formatDate(d.date)} · ≈ ${d.hijri.day} '
-                                '${hijriMonthNames[d.hijri.month - 1]}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textSecondary,
+                              Flexible(
+                                child: Text(
+                                  '${formatDate(d.date)} · ≈ ${d.hijri.day} '
+                                  '${hijriMonthNames[d.hijri.month - 1]}',
+                                  textAlign: TextAlign.end,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ],
