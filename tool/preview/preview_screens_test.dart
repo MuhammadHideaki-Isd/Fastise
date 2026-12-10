@@ -202,6 +202,21 @@ void main() {
           ? 891.0
           : (tab == 'Profile' ? 1900.0 : 2200.0);
       await shot('1${t++}_${tab.toLowerCase()}', size: Size(411, tall));
+      if (tab == 'Progress') {
+        await tester.tap(find.text('30 days'));
+        await shot('11b_progress_30_days', size: const Size(411, 891));
+        await tester.tap(find.text('7 days'));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      if (tab == 'History') {
+        await tester.tap(find.byIcon(Icons.chevron_right_rounded).first);
+        await tester.pump(const Duration(milliseconds: 500));
+        await shot('12b_session_detail_sheet', size: const Size(411, 891));
+        await tester.tapAt(const Offset(200, 30)); // dismiss the sheet
+        await tester.pump(const Duration(milliseconds: 500));
+        tester.view.physicalSize = const Size(411, 2200) * 2;
+        await tester.pump(const Duration(milliseconds: 400));
+      }
     }
 
     // --- pushed screens ---
@@ -215,6 +230,19 @@ void main() {
     }
 
     await push('20_plan_selection', const PlanSelectionScreen());
+    // Custom plan editor: open the plan screen and select the custom tile.
+    {
+      final nav = Navigator.of(tester.element(find.byType(Scaffold).first));
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => const PlanSelectionScreen()),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.textContaining('Custom').first);
+      await shot('20b_custom_plan_editor');
+      nav.pop();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
     await push(
       '21_session_summary',
       SessionSummaryScreen(session: controller.sessions.last),
@@ -230,6 +258,10 @@ void main() {
       const RamadanScreen(),
       size: const Size(411, 1500),
     );
+    await push(
+      '25b_city_picker',
+      CityPickerScreen(selected: indonesianCities.first.id),
+    );
     await push('26_auto_start', const AutoStartScreen());
     await push('27_notification_settings', const NotificationSettingsScreen());
 
@@ -243,6 +275,37 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await shot('30_home_fasting', size: const Size(411, 1850));
     await push('31_edit_running_session', const EditSessionScreen());
+
+    // End-fast confirmation.
+    await tester.tap(find.text('End Fasting'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await shot('32_end_fast_confirm', size: const Size(411, 1850));
+    await tester.tap(find.text('Keep fasting'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Seven hours later the 16 h target has passed (a new day, so water
+    // starts again).
+    now = now.add(const Duration(hours: 7));
+    for (var i = 0; i < 3; i++) {
+      controller.addWater(250);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await shot('33_home_target_reached', size: const Size(411, 1850));
+
+    // Reminders switched off.
+    await tester.runAsync(
+      () => reminders.updateSettings(
+        const ReminderSettings(
+          fastEndingSoon: false,
+          targetReached: false,
+          eatingWindowClosing: false,
+        ),
+      ),
+    );
+    await push(
+      '34_notification_settings_off',
+      const NotificationSettingsScreen(),
+    );
 
     await tester.pumpWidget(const SizedBox());
   });
