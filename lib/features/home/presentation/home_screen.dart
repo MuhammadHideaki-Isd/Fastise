@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_motion.dart';
+import '../../../app/theme/app_page_route.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/confirmation_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -52,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openPlanSelection() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PlanSelectionScreen()),
+      AppPageRoute<void>(builder: (_) => const PlanSelectionScreen()),
     );
     if (mounted &&
         _scrollController.hasClients &&
@@ -64,13 +65,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openWeight() async {
     await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const WeightScreen()));
+    ).push(AppPageRoute<void>(builder: (_) => const WeightScreen()));
   }
 
   Future<void> _openMonthOverview() async {
     await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const MonthScreen()));
+    ).push(AppPageRoute<void>(builder: (_) => const MonthScreen()));
   }
 
   Future<void> _showFocusInfoSheet() async {
@@ -281,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     final done = controller.endFasting();
                     if (done == null) return;
                     await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
+                      AppPageRoute<void>(
                         builder: (_) => SessionSummaryScreen(session: done),
                       ),
                     );

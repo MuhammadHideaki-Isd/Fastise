@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_motion.dart';
+import '../../../app/theme/app_page_route.dart';
 import '../../../shared/utils/formatters.dart';
 import '../../../shared/widgets/confirmation_dialog.dart';
+import '../../../shared/widgets/editorial_surfaces.dart';
 import '../../../shared/widgets/motion_primitives.dart';
 import '../application/fasting_scope.dart';
 import '../domain/fasting_session.dart';
@@ -26,7 +28,7 @@ Future<void> showSessionDetailSheet(
       reverseCurve: AppMotion.exit,
     ),
     builder: (sheetContext) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -34,6 +36,12 @@ Future<void> showSessionDetailSheet(
           children: [
             Row(
               children: [
+                const EditorialIconBadge(
+                  icon: Icons.timelapse_rounded,
+                  size: 34,
+                  iconSize: 17,
+                ),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Text(
                     'Session details',
@@ -82,7 +90,7 @@ Future<void> showSessionDetailSheet(
                     final navigator = Navigator.of(sheetContext);
                     navigator.pop();
                     navigator.push(
-                      MaterialPageRoute<void>(
+                      AppPageRoute<void>(
                         builder: (_) => EditSessionScreen(session: session),
                       ),
                     );
@@ -111,6 +119,10 @@ class SessionDetails extends StatelessWidget {
     final start = session.startAt;
     final end = session.endAt ?? session.startAt;
     final actual = session.actualDuration;
+    final plannedSec = session.plannedDuration.inSeconds;
+    final ratio = plannedSec <= 0
+        ? 0.0
+        : (actual.inSeconds / plannedSec).clamp(0.0, 1.0);
     final duration = AppMotion.resolve(context, AppMotion.medium);
 
     return Column(
@@ -135,27 +147,49 @@ class SessionDetails extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.32),
               ),
             ),
-            child: Row(
+            child: Column(
               children: [
-                Expanded(
-                  child: Text(
-                    'Duration',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.primaryBright,
-                      fontWeight: FontWeight.w600,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Duration',
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppColors.primaryBright,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        formatDuration(actual),
+                        textAlign: TextAlign.end,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontFamily: AppColors.fontDisplay,
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    formatDuration(actual),
-                    textAlign: TextAlign.end,
-                    style: textTheme.titleLarge?.copyWith(
-                      fontFamily: AppColors.fontDisplay,
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: duration == Duration.zero ? ratio : 0.0,
+                      end: ratio,
+                    ),
+                    duration: duration,
+                    curve: AppMotion.standard,
+                    builder: (context, val, _) => LinearProgressIndicator(
+                      value: val,
+                      minHeight: 5,
+                      backgroundColor: AppColors.surfaceElevated,
+                      color: AppColors.primary,
                     ),
                   ),
                 ),
@@ -164,16 +198,28 @@ class SessionDetails extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        _Row('Plan', session.planNameSnapshot),
+        _Row(Icons.schedule_rounded, 'Plan', session.planNameSnapshot),
         const Divider(),
-        _Row('Started', '${formatDate(start)} · ${formatTime(start)}'),
+        _Row(
+          Icons.play_circle_outline_rounded,
+          'Started',
+          '${formatDate(start)} · ${formatTime(start)}',
+        ),
         const Divider(),
-        _Row('Ended', '${formatDate(end)} · ${formatTime(end)}'),
+        _Row(
+          Icons.stop_circle_outlined,
+          'Ended',
+          '${formatDate(end)} · ${formatTime(end)}',
+        ),
         const Divider(),
-        _Row('Planned target', formatDuration(session.plannedDuration)),
+        _Row(
+          Icons.flag_outlined,
+          'Planned target',
+          formatDuration(session.plannedDuration),
+        ),
         if (session.edited) ...[
           const Divider(),
-          const _Row('Times', 'Edited by hand'),
+          const _Row(Icons.edit_note_rounded, 'Times', 'Edited by hand'),
         ],
       ],
     );
@@ -181,8 +227,9 @@ class SessionDetails extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
+  const _Row(this.icon, this.label, this.value);
 
+  final IconData icon;
   final String label;
   final String value;
 
@@ -192,8 +239,10 @@ class _Row extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          Icon(icon, size: 16, color: AppColors.textSecondary),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               label,
@@ -202,7 +251,7 @@ class _Row extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Flexible(
             child: Text(
               value,
@@ -211,6 +260,7 @@ class _Row extends StatelessWidget {
                 fontFamily: AppColors.fontDisplay,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),

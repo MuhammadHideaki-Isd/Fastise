@@ -311,11 +311,16 @@ class _FastingRingPainter extends CustomPainter {
       );
     }
 
-    // Crisp leading tip jewel
+    // Soft ambient bloom + crisp leading tip jewel
     final endAngle = -math.pi / 2 + sweepAngle;
     final tipCenter = Offset(
       center.dx + radius * math.cos(endAngle),
       center.dy + radius * math.sin(endAngle),
+    );
+    canvas.drawCircle(
+      tipCenter,
+      strokeWidth * 0.85,
+      Paint()..color = endColor.withValues(alpha: 0.22),
     );
     canvas.drawCircle(tipCenter, strokeWidth / 2, Paint()..color = endColor);
     canvas.drawCircle(tipCenter, 3.0, Paint()..color = AppColors.onPrimary);

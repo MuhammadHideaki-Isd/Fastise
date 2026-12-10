@@ -8,6 +8,7 @@ import 'package:fastise/features/fasting/application/fasting_controller.dart';
 import 'package:fastise/features/insights/application/insights_service.dart';
 import 'package:fastise/features/widget/data/home_widget_sync.dart';
 import 'package:fastise/shared/widgets/confirmation_dialog.dart';
+import 'package:fastise/shared/widgets/editorial_surfaces.dart';
 import 'package:fastise/shared/widgets/fasty_mascot.dart';
 import 'package:fastise/shared/widgets/motion_primitives.dart';
 
@@ -176,4 +177,43 @@ void main() {
     expect(find.byType(Opacity), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'finger-origin constellation ripple, interactive Progress bar inspection, and EditorialIconBadges work cleanly',
+    (tester) async {
+      var clock = DateTime(2026, 3, 2, 8);
+      final controller = FastingController(clock: () => clock);
+      controller.startFasting();
+      clock = clock.add(const Duration(hours: 16));
+      controller.endFasting();
+      clock = clock.add(const Duration(hours: 8));
+
+      await tester.pumpWidget(FastiseApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      // Tap the constellation ring off-center (3 o'clock quadrant) to fire finger-origin shockwave.
+      final targetLabel = tester.getCenter(find.text('16 h'));
+      await tester.tapAt(targetLabel + const Offset(72, 12));
+      await tester.pump(const Duration(milliseconds: 240));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+
+      // Open Progress tab -> verify Bento icons & tap a daily bar to inspect.
+      await tester.tap(find.text('Progress'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
+      expect(find.textContaining('tap any bar to inspect'), findsOneWidget);
+
+      await tester.tap(find.text('Peak 16h'));
+      await tester.pumpAndSettle();
+
+      // Open Profile tab -> verify EditorialIconBadges render across sections.
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(EditorialIconBadge),
+        findsAtLeastNWidgets(3),
+      );
+    },
+  );
 }

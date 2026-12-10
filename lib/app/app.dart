@@ -14,10 +14,12 @@ import '../features/onboarding/presentation/splash_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/progress/presentation/progress_screen.dart';
 import '../features/widget/data/home_widget_sync.dart';
+import '../shared/widgets/ambient_canvas.dart';
 import '../shared/widgets/confirmation_dialog.dart';
 import '../shared/widgets/motion_primitives.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_motion.dart';
+import 'theme/app_page_route.dart';
 import 'theme/app_theme.dart';
 import '../features/autostart/application/auto_start_service.dart';
 import '../features/insights/application/insights_service.dart';
@@ -261,7 +263,7 @@ class _AppShellState extends State<AppShell>
     final done = controller.endFasting();
     if (done == null) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AppPageRoute<void>(
         builder: (_) => SessionSummaryScreen(session: done),
       ),
     );
@@ -283,36 +285,41 @@ class _AppShellState extends State<AppShell>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyle,
       child: Scaffold(
-        body: AnimatedBuilder(
-          animation: _tabController,
-          child: IndexedStack(
-            index: _selectedIndex,
-            children: [
-              TickerMode(
-                enabled: _selectedIndex == _homeIndex,
-                child: HomeScreen(
-                  onProfileTap: () => _selectTab(_profileIndex),
-                  onProgressTap: () => _selectTab(_progressIndex),
-                  onHistoryTap: () => _selectTab(_historyIndex),
+        body: AmbientBackdrop(
+          child: AnimatedBuilder(
+            animation: _tabController,
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: [
+                TickerMode(
+                  enabled: _selectedIndex == _homeIndex,
+                  child: HomeScreen(
+                    onProfileTap: () => _selectTab(_profileIndex),
+                    onProgressTap: () => _selectTab(_progressIndex),
+                    onHistoryTap: () => _selectTab(_historyIndex),
+                  ),
                 ),
-              ),
-              const ProgressScreen(),
-              const HistoryScreen(),
-              const ProfileScreen(),
-            ],
+                const ProgressScreen(),
+                const HistoryScreen(),
+                const ProfileScreen(),
+              ],
+            ),
+            builder: (context, child) {
+              final t = AppMotion.standard.transform(
+                _tabController.value.clamp(0.0, 1.0),
+              );
+              return Opacity(
+                opacity: (0.78 + 0.22 * t).clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(0, 4.0 * (1.0 - t)),
+                  child: Transform.scale(
+                    scale: 0.992 + 0.008 * t,
+                    child: child,
+                  ),
+                ),
+              );
+            },
           ),
-          builder: (context, child) {
-            final t = AppMotion.standard.transform(
-              _tabController.value.clamp(0.0, 1.0),
-            );
-            return Opacity(
-              opacity: (0.76 + 0.24 * t).clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: 0.99 + 0.01 * t,
-                child: child,
-              ),
-            );
-          },
         ),
         bottomNavigationBar: SafeArea(
           top: false,
@@ -422,12 +429,18 @@ class _AppShellState extends State<AppShell>
                                   color: ringAccent,
                                   width: isFasting ? 7.0 : 6.5,
                                 ),
-                                boxShadow: const [
-                                  BoxShadow(
+                                boxShadow: [
+                                  const BoxShadow(
                                     color: AppColors.shadow,
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
+                                  if (isFasting)
+                                    BoxShadow(
+                                      color: ringAccent.withValues(alpha: 0.24),
+                                      blurRadius: 14,
+                                      spreadRadius: 1,
+                                    ),
                                 ],
                               ),
                               child: TweenAnimationBuilder<double>(

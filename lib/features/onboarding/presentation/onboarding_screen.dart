@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_motion.dart';
+import '../../../shared/widgets/ambient_canvas.dart';
+import '../../../shared/widgets/editorial_surfaces.dart';
 import '../../../shared/widgets/fastise_logo_mark.dart';
 import '../../../shared/widgets/motion_primitives.dart';
 import '../../fasting/application/fasting_scope.dart';
@@ -73,114 +75,111 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
-                  child: Row(
-                    children: [
-                      const FastiseLogoMark(size: 36),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Fastise Guide',
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontFamily: AppColors.fontDisplay,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => _finish(applyPlan: false),
-                        child: Text(widget.isReplay ? 'Close' : 'Skip'),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _totalPages; i++) ...[
+      body: AmbientBackdrop(
+        child: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+                    child: Row(
+                      children: [
+                        const FastiseLogoMark(size: 36),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOut,
-                            height: 4.5,
-                            decoration: BoxDecoration(
-                              color: i <= _page
-                                  ? AppColors.primary
-                                  : AppColors.border,
-                              borderRadius: BorderRadius.circular(999),
+                          child: Text(
+                            'Fastise Guide',
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontFamily: AppColors.fontDisplay,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        if (i != _totalPages - 1) const SizedBox(width: 6),
+                        TextButton(
+                          onPressed: () => _finish(applyPlan: false),
+                          child: Text(widget.isReplay ? 'Close' : 'Skip'),
+                        ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    onPageChanged: (index) => setState(() => _page = index),
-                    children: [
-                      const _TimerGuideSlide(),
-                      const _InsightsPrivacySlide(),
-                      _PlanSetupSlide(
-                        selectedPlan: selectedPlan,
-                        onSelect: (plan) => setState(() => _draftPlan = plan),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: TactileScale(
-                          child: FilledButton(
-                            onPressed: _next,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    isLastPage
-                                        ? (widget.isReplay
-                                              ? 'Done'
-                                              : 'Start using Fastise')
-                                        : 'Continue',
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  isLastPage
-                                      ? Icons.check_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  size: 19,
-                                ),
-                              ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _totalPages; i++) ...[
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOut,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: i <= _page
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
                             ),
+                          ),
+                          if (i != _totalPages - 1) const SizedBox(width: 6),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: PageView(
+                      controller: _pageController,
+                      onPageChanged: (index) => setState(() => _page = index),
+                      children: [
+                        const _TimerGuideSlide(),
+                        const _InsightsPrivacySlide(),
+                        _PlanSetupSlide(
+                          selectedPlan: selectedPlan,
+                          onSelect: (plan) => setState(() => _draftPlan = plan),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: TactileScale(
+                        child: FilledButton(
+                          onPressed: _next,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  isLastPage
+                                      ? (widget.isReplay
+                                            ? 'Done'
+                                            : 'Start using Fastise')
+                                      : 'Continue',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                isLastPage
+                                    ? Icons.check_rounded
+                                    : Icons.arrow_forward_rounded,
+                                size: 19,
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -201,36 +200,44 @@ class _TimerGuideSlide extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppColors.borderHighlight),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                children: [
-                  Text(
+          EditorialCard(
+            radius: 26,
+            borderColor: AppColors.borderHighlight,
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
                     'Step 1 of 3',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      begin: AppMotion.reduceMotion(context) ? 0.72 : 0.0,
-                      end: 0.72,
-                    ),
-                    duration: AppMotion.resolve(context, AppMotion.long),
-                    curve: AppMotion.standard,
-                    builder: (context, sweep, _) =>
-                        FastiseLogoMark(size: 86, sweepProgress: sweep),
+                ),
+                const SizedBox(height: 18),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: AppMotion.reduceMotion(context) ? 0.72 : 0.0,
+                    end: 0.72,
                   ),
-                  const SizedBox(height: 18),
-                  Text(
+                  duration: AppMotion.resolve(context, AppMotion.long),
+                  curve: AppMotion.standard,
+                  builder: (context, sweep, _) =>
+                      FastiseLogoMark(size: 86, sweepProgress: sweep),
+                ),
+                const SizedBox(height: 18),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
                     '16:00:00',
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontFamily: AppColors.fontDisplay,
@@ -239,16 +246,16 @@ class _TimerGuideSlide extends StatelessWidget {
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Counts from your real start time',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Counts from your real start time',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 22),
@@ -278,6 +285,8 @@ class _TimerGuideSlide extends StatelessWidget {
           const SizedBox(height: 10),
           const _GuideTipRow(
             icon: Icons.flag_outlined,
+            accent: AppColors.accentWarm,
+            accentSoft: AppColors.accentWarmSoft,
             title: 'No auto-stop',
             subtitle:
                 'At your target the ring changes color. You end the fast.',
@@ -300,109 +309,114 @@ class _InsightsPrivacySlide extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppColors.borderHighlight),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+          EditorialCard(
+            radius: 26,
+            borderColor: AppColors.borderHighlight,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
                     'Step 2 of 3',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i],
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: i == 3
+                                    ? AppColors.primaryBright
+                                    : AppColors.textSecondary,
+                                fontWeight: i == 3
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i <= 2
+                                    ? AppColors.primary
+                                    : (i == 3
+                                          ? AppColors.primarySoft
+                                          : AppColors.surfaceSubtle),
+                                border: Border.all(
+                                  color: i <= 3
+                                      ? AppColors.primary
+                                      : AppColors.border,
+                                  width: 2,
+                                ),
+                              ),
+                              child: i <= 2
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 14,
+                                      color: AppColors.onPrimary,
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      for (var i = 0; i < 7; i++)
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i],
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: i == 3
-                                      ? AppColors.primaryBright
-                                      : AppColors.textSecondary,
-                                  fontWeight: i == 3
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: i <= 2
-                                      ? AppColors.primarySoft
-                                      : (i == 3
-                                            ? AppColors.surface
-                                            : AppColors.surfaceSubtle),
-                                  border: Border.all(
-                                    color: i <= 2
-                                        ? AppColors.primary
-                                        : (i == 3
-                                              ? AppColors.primary
-                                              : AppColors.border),
-                                    width: 2,
-                                  ),
-                                ),
-                                child: i <= 2
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 14,
-                                        color: AppColors.primaryBright,
-                                      )
-                                    : null,
-                              ),
-                            ],
+                      const Icon(
+                        Icons.shield_outlined,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Stored only on this device. No account.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.shield_outlined,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Stored only on this device. No account.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 22),
@@ -432,6 +446,8 @@ class _InsightsPrivacySlide extends StatelessWidget {
           const SizedBox(height: 10),
           const _GuideTipRow(
             icon: Icons.health_and_safety_outlined,
+            accent: AppColors.accentWarm,
+            accentSoft: AppColors.accentWarmSoft,
             title: 'Not medical advice',
             subtitle:
                 'Fastise tracks schedules. Consult a clinician if unsure.',
@@ -459,11 +475,18 @@ class _PlanSetupSlide extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(
-              'Step 3 of 3',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Step 3 of 3',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -494,20 +517,19 @@ class _PlanSetupSlide extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           const SizedBox(height: 6),
-          Container(
+          EditorialCard(
+            radius: 18,
+            showShadow: false,
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 18,
-                  color: AppColors.textSecondary,
+                const EditorialIconBadge(
+                  icon: Icons.info_outline_rounded,
+                  accent: AppColors.accentWarm,
+                  backgroundColor: AppColors.accentWarmSoft,
+                  size: 30,
+                  iconSize: 15,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -544,89 +566,101 @@ class _CompactPlanOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.surfaceElevated : AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: selected ? AppColors.primary : AppColors.border,
-          width: selected ? 1.5 : 1,
+    return TactileScale(
+      pressedScale: 0.985,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.surfaceElevated : AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 1.5 : 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.08)
+                  : AppColors.shadow,
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            plan.name,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFamily: AppColors.fontDisplay,
-                              fontWeight: FontWeight.w700,
-                              color: selected
-                                  ? AppColors.primaryBright
-                                  : AppColors.textPrimary,
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              plan.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontFamily: AppColors.fontDisplay,
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? AppColors.primaryBright
+                                    : AppColors.textPrimary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${plan.fastingHours} h fasting · '
-                            '${plan.eatingHours} h eating window',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                            const SizedBox(height: 2),
+                            Text(
+                              '${plan.fastingHours} h fasting · '
+                              '${plan.eatingHours} h eating window',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    AnimatedContainer(
-                      duration: AppMotion.resolve(context, AppMotion.short),
-                      curve: AppMotion.standard,
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selected
-                            ? AppColors.primary
-                            : Colors.transparent,
-                        border: Border.all(
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.borderHighlight,
-                          width: 2,
+                          ],
                         ),
                       ),
-                      child: selected
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 15,
-                              color: AppColors.onPrimary,
-                            )
-                          : null,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 11),
-                AnimatedSplitBar(
-                  primaryFlex: plan.fastingHours,
-                  secondaryFlex: plan.eatingHours,
-                  height: 5,
-                  gap: 3,
-                ),
-              ],
+                      const SizedBox(width: 10),
+                      AnimatedContainer(
+                        duration: AppMotion.resolve(context, AppMotion.short),
+                        curve: AppMotion.standard,
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected
+                              ? AppColors.primary
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.borderHighlight,
+                            width: 2,
+                          ),
+                        ),
+                        child: selected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 15,
+                                color: AppColors.onPrimary,
+                              )
+                            : null,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 11),
+                  AnimatedSplitBar(
+                    primaryFlex: plan.fastingHours,
+                    secondaryFlex: plan.eatingHours,
+                    height: 5,
+                    gap: 3,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -640,26 +674,34 @@ class _GuideTipRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.accent = AppColors.primary,
+    this.accentSoft = AppColors.primarySoft,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final Color accent;
+  final Color accentSoft;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
+    return EditorialCard(
+      radius: 18,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          EditorialIconBadge(
+            icon: icon,
+            accent: accent,
+            backgroundColor: accentSoft,
+            size: 34,
+            iconSize: 17,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

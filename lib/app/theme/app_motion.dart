@@ -19,7 +19,7 @@ abstract final class AppMotion {
   static const Duration long = Duration(milliseconds: 580);
 
   /// Slow continuous ambient orbit period for living hero visuals.
-  static const Duration ambientOrbit = Duration(seconds: 14);
+  static const Duration ambientOrbit = Duration(seconds: 22);
 
   /// Calm deceleration for position, size, opacity, and color transitions.
   static const Curve standard = Curves.easeOutCubic;
